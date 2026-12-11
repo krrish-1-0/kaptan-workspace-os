@@ -1,0 +1,5 @@
+{
+  "rewrites": [
+    { "source": "/", "destination": "/Kaptan_Workspace_OS.html" }
+  ]
+}

@@ -1,0 +1,120 @@
+@import "tailwindcss";
+
+@layer base {
+  html,
+  body,
+  #root {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+}
+
+/* Rich Text Note Editor Styles */
+.note-editor h1 {
+  font-family: 'Plus Jakarta Sans', Inter, sans-serif;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.3;
+  margin: 0.35rem 0 0.45rem;
+}
+
+.note-editor h2 {
+  font-family: 'Plus Jakarta Sans', Inter, sans-serif;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.35;
+  margin: 0.3rem 0 0.35rem;
+}
+
+.note-editor h3 {
+  font-family: 'Plus Jakarta Sans', Inter, sans-serif;
+  font-size: 0.92rem;
+  font-weight: 600;
+  line-height: 1.35;
+  margin: 0.25rem 0 0.3rem;
+}
+
+.note-editor p {
+  margin: 0.2rem 0;
+}
+
+.note-editor ul {
+  list-style-type: disc;
+  padding-left: 1.25rem;
+  margin: 0.3rem 0;
+}
+
+.note-editor ol {
+  list-style-type: decimal;
+  padding-left: 1.25rem;
+  margin: 0.3rem 0;
+}
+
+.note-editor li {
+  margin: 0.15rem 0;
+}
+
+.note-editor .checklist-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+  margin: 0.25rem 0;
+}
+
+.note-editor .checklist-item input[type='checkbox'] {
+  margin-top: 0.22rem;
+  width: 0.9rem;
+  height: 0.9rem;
+  accent-color: #00f0ff;
+  cursor: pointer;
+}
+
+.note-editor .callout-box {
+  margin: 0.45rem 0;
+  padding: 0.5rem 0.7rem;
+  border-left: 3px solid #00f0ff;
+  border-radius: 0.45rem;
+  background: rgba(255, 255, 255, 0.06);
+  font-size: 0.82rem;
+}
+
+.note-editor-light .callout-box {
+  background: rgba(0, 0, 0, 0.05);
+}
+
+.note-editor .code-inline {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.78rem;
+  padding: 0.1rem 0.35rem;
+  border-radius: 0.3rem;
+  background: rgba(255, 255, 255, 0.12);
+  color: #67e8f9;
+}
+
+.note-editor-light .code-inline {
+  background: rgba(15, 23, 42, 0.08);
+  color: #0e7490;
+}
+
+/* Subtle custom scrollbars */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(161, 161, 170, 0.28);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(161, 161, 170, 0.48);
+}

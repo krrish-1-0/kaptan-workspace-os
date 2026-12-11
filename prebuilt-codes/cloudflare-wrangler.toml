@@ -1,0 +1,26 @@
+# Cloudflare Workers + Durable Objects WebSocket Signaling Configuration
+# Deploy with: npx wrangler deploy
+# Set optional Cloudflare Calls TURN secrets:
+#   npx wrangler secret put TURN_KEY_ID
+#   npx wrangler secret put TURN_API_TOKEN
+
+name = "warpmesh-signaling"
+main = "src/worker-cloudflare.ts"
+compatibility_date = "2025-01-01"
+compatibility_flags = ["nodejs_compat"]
+
+[observability]
+enabled = true
+
+[durable_objects]
+bindings = [
+  { name = "ROOMS", class_name = "WarpMeshRoom" }
+]
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["WarpMeshRoom"]
+
+[vars]
+MAX_PAYLOAD_BYTES = "131072"
+ALLOWED_ORIGINS = "*"

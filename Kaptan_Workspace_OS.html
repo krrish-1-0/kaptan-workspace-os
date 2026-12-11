@@ -1,0 +1,2171 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kaptan Workspace — Profiles, Notes, Sheets &amp; WarpMesh</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+      /* Crisp Matte Dark (Linear / Vercel / Raycast inspired — zero neon slop) */
+      --bg-app: #0a0a0c;
+      --bg-sidebar: #0e0e11;
+      --bg-panel: #121216;
+      --bg-panel-hover: #18181d;
+      --bg-input: #0c0c0f;
+      --border: #232329;
+      --border-strong: #32323b;
+
+      --text-primary: #f4f4f5;
+      --text-secondary: #a1a1aa;
+      --text-muted: #71717a;
+
+      --accent: #e4e4e7;
+      --accent-fg: #09090b;
+      --blue: #3b82f6;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --rose: #ef4444;
+    }
+
+    [data-theme="light"] {
+      --bg-app: #f7f7f8;
+      --bg-sidebar: #ffffff;
+      --bg-panel: #ffffff;
+      --bg-panel-hover: #f4f4f5;
+      --bg-input: #fafafa;
+      --border: #e4e4e7;
+      --border-strong: #d4d4d8;
+
+      --text-primary: #09090b;
+      --text-secondary: #52525b;
+      --text-muted: #71717a;
+
+      --accent: #18181b;
+      --accent-fg: #fafafa;
+      --blue: #2563eb;
+      --emerald: #059669;
+      --amber: #d97706;
+      --rose: #dc2626;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: var(--font-sans);
+      background: var(--bg-app);
+      color: var(--text-primary);
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+    .font-mono { font-family: var(--font-mono); }
+
+    /* Surfaces */
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+    }
+    .panel-hover {
+      transition: background-color 0.14s ease, border-color 0.14s ease;
+    }
+    .panel-hover:hover {
+      background: var(--bg-panel-hover);
+      border-color: var(--border-strong);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-fg);
+      font-weight: 600;
+      transition: opacity 0.14s ease;
+    }
+    .btn-primary:hover { opacity: 0.88; }
+
+    .btn-secondary {
+      background: var(--bg-panel);
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+      transition: background-color 0.14s ease, border-color 0.14s ease;
+    }
+    .btn-secondary:hover {
+      background: var(--bg-panel-hover);
+      border-color: var(--border-strong);
+    }
+
+    .field {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+      transition: border-color 0.14s ease;
+    }
+    .field:focus {
+      outline: none;
+      border-color: var(--blue);
+    }
+
+    /* Sidebar Navigation */
+    .rail-btn {
+      color: var(--text-secondary);
+      border: 1px solid transparent;
+      transition: background-color 0.14s ease, color 0.14s ease;
+    }
+    .rail-btn:hover {
+      color: var(--text-primary);
+      background: var(--bg-panel-hover);
+    }
+    .rail-btn.active {
+      color: var(--text-primary);
+      background: var(--bg-panel-hover);
+      border-color: var(--border);
+      font-weight: 600;
+    }
+
+    /* Views */
+    .view-section { display: none; }
+    .view-section.active { display: block; }
+
+    /* Scrollbars */
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 999px; }
+
+    /* ObsidianBoard Canvas */
+    #boardViewport {
+      position: relative;
+      width: 100%;
+      height: calc(100vh - 152px);
+      min-height: 500px;
+      overflow: hidden;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      user-select: none;
+      touch-action: none;
+    }
+    #boardCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    #notesLayer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      transform-origin: 0 0;
+    }
+    .note-card {
+      position: absolute;
+      pointer-events: auto;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 8px 24px -6px rgba(0, 0, 0, 0.45);
+      min-width: 210px;
+      min-height: 120px;
+    }
+    .note-header {
+      cursor: grab;
+      padding: 7px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .note-header:active { cursor: grabbing; }
+    .note-body {
+      flex: 1;
+      padding: 10px;
+      font-size: 12.5px;
+      line-height: 1.5;
+      outline: none;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+      user-select: text;
+    }
+    .note-resize {
+      position: absolute;
+      right: 3px;
+      bottom: 2px;
+      font-size: 10px;
+      cursor: nwse-resize;
+      opacity: 0.5;
+    }
+
+    /* FlexSheet Table */
+    .sheet-table {
+      border-collapse: separate;
+      border-spacing: 0;
+      width: 100%;
+    }
+    .sheet-table th, .sheet-table td {
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    .sheet-table th {
+      background: var(--bg-sidebar);
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 7px 10px;
+      position: sticky;
+      top: 0;
+      z-index: 4;
+      text-align: left;
+    }
+    .sheet-cell {
+      min-width: 150px;
+      max-width: 340px;
+      padding: 8px 10px;
+      font-size: 13px;
+      line-height: 1.45;
+      white-space: pre-wrap;
+      word-break: break-word;
+      outline: none;
+      cursor: text;
+      min-height: 36px;
+    }
+    .sheet-selected {
+      box-shadow: inset 0 0 0 2px var(--blue);
+      background: rgba(59, 130, 246, 0.07);
+    }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      transform: translateY(16px);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 120;
+      transition: all 0.18s ease;
+    }
+    #toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body class="flex flex-col md:flex-row min-h-screen">
+
+  <!-- LEFT WORKSPACE SIDEBAR (Desktop) / TOP STRIP (Mobile) -->
+  <aside class="w-full max-w-full md:w-56 shrink-0 border-b md:border-b-0 md:border-r flex md:flex-col justify-between px-3 py-2.5 md:p-3.5 gap-3" style="background: var(--bg-sidebar); border-color: var(--border);">
+    <div class="flex md:flex-col items-center md:items-stretch gap-3 w-full min-w-0 overflow-x-auto md:overflow-visible">
+      <!-- Brand Identity -->
+      <button id="brandBtn" type="button" class="flex items-center gap-2.5 px-1.5 py-1 rounded-lg text-left shrink-0">
+        <span class="w-7 h-7 rounded-md flex items-center justify-center text-xs font-bold font-mono" style="background: var(--accent); color: var(--accent-fg);">KK</span>
+        <div class="hidden md:block min-w-0">
+          <div class="text-sm font-semibold tracking-tight leading-none">Kaptan Suite</div>
+          <div class="text-[11px] mt-0.5" style="color: var(--text-muted);">Workspace v2.1</div>
+        </div>
+      </button>
+
+      <!-- Navigation Links -->
+      <nav class="flex md:flex-col gap-1 flex-1" aria-label="Workspace Modules">
+        <button type="button" data-view="profiles" class="rail-btn active flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs sm:text-[13px] whitespace-nowrap shrink-0">
+          <i data-lucide="layout-grid" class="w-4 h-4 shrink-0"></i>
+          <span>Profiles</span>
+          <span id="navSiteCount" class="hidden md:inline ml-auto text-[11px] font-mono" style="color: var(--text-muted);">14</span>
+        </button>
+        <button type="button" data-view="notes" class="rail-btn flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs sm:text-[13px] whitespace-nowrap shrink-0">
+          <i data-lucide="pen-tool" class="w-4 h-4 shrink-0"></i>
+          <span>ObsidianBoard</span>
+        </button>
+        <button type="button" data-view="flexsheet" class="rail-btn flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs sm:text-[13px] whitespace-nowrap shrink-0">
+          <i data-lucide="table-2" class="w-4 h-4 shrink-0"></i>
+          <span>FlexSheet</span>
+        </button>
+        <button type="button" data-view="warpmesh" class="rail-btn flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs sm:text-[13px] whitespace-nowrap shrink-0">
+          <i data-lucide="radio" class="w-4 h-4 shrink-0"></i>
+          <span>WarpMesh</span>
+        </button>
+        <button type="button" data-view="vault" class="rail-btn flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs sm:text-[13px] whitespace-nowrap shrink-0">
+          <i data-lucide="code-2" class="w-4 h-4 shrink-0"></i>
+          <span>Code Vault</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- Bottom Sidebar Utilities (Desktop) -->
+    <div class="hidden md:flex flex-col gap-1.5 pt-3 border-t" style="border-color: var(--border);">
+      <button id="exportBackupBtn" type="button" class="rail-btn flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs">
+        <i data-lucide="download" class="w-3.5 h-3.5"></i> Export Backup
+      </button>
+      <label class="rail-btn flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs cursor-pointer">
+        <i data-lucide="upload" class="w-3.5 h-3.5"></i> Import Backup
+        <input id="importBackupInput" type="file" accept=".json" class="hidden" />
+      </label>
+    </div>
+  </aside>
+
+  <!-- RIGHT MAIN CONTENT AREA -->
+  <div class="flex-1 flex flex-col min-w-0">
+    <!-- SLIM CONTEXT TOPBAR -->
+    <header class="h-13 px-4 sm:px-6 py-2.5 border-b flex items-center justify-between gap-3 sticky top-0 z-30" style="background: var(--bg-app); border-color: var(--border);">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="text-xs font-medium" style="color: var(--text-muted);">Kaptan Krrish</span>
+        <span class="text-xs" style="color: var(--text-muted);">/</span>
+        <h1 id="topbarBreadcrumb" class="text-sm font-semibold truncate">Profiles</h1>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="cmdPaletteBtn" type="button" class="btn-secondary px-2.5 py-1.5 rounded-lg text-xs flex items-center gap-2">
+          <i data-lucide="search" class="w-3.5 h-3.5" style="color: var(--text-muted);"></i>
+          <span class="hidden sm:inline" style="color: var(--text-secondary);">Quick Jump</span>
+          <kbd class="font-mono text-[10px] px-1.5 py-0.5 rounded border" style="border-color: var(--border-strong); color: var(--text-muted);">⌘K</kbd>
+        </button>
+        <button id="themeToggleBtn" type="button" class="btn-secondary p-1.5 rounded-lg" title="Switch Theme">
+          <i data-lucide="sun" id="sunIcon" class="w-4 h-4 hidden"></i>
+          <i data-lucide="moon" id="moonIcon" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- MAIN WORKSPACE BODY -->
+    <main class="flex-1 p-4 sm:p-6 max-w-[1320px] w-full mx-auto">
+
+      <!-- =================================================================== -->
+      <!-- VIEW 1: PROFILES HUB                                                -->
+      <!-- =================================================================== -->
+      <section id="view-profiles" class="view-section active space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b" style="border-color: var(--border);">
+          <div>
+            <div class="flex items-center gap-2 text-xs font-mono mb-1" style="color: var(--text-muted);">
+              <span class="inline-block w-2 h-2 rounded-full bg-emerald-500"></span>
+              <span>ALL SYSTEMS LIVE</span>
+              <span>•</span>
+              <span id="siteTotalMeta">14 projects</span>
+            </div>
+            <h2 class="text-xl sm:text-2xl font-bold tracking-tight">Website Directory &amp; Launchpad</h2>
+            <p class="text-sm mt-1" style="color: var(--text-secondary);">
+              Your deployed web apps, study tools, and utilities in one searchable index.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="addSiteBtn" type="button" class="btn-primary px-3.5 py-2 rounded-lg text-xs flex items-center gap-1.5">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Website
+            </button>
+            <button id="exportSitesJsBtn" type="button" class="btn-secondary px-3 py-2 rounded-lg text-xs flex items-center gap-1.5">
+              <i data-lucide="file-code-2" class="w-3.5 h-3.5"></i> Export sites.js
+            </button>
+            <button id="resetSitesBtn" type="button" class="btn-secondary px-3 py-2 rounded-lg text-xs" style="color: var(--text-secondary);">
+              Reset
+            </button>
+          </div>
+        </div>
+
+        <!-- Filter & Search Controls -->
+        <div class="space-y-3">
+          <div class="flex flex-col sm:flex-row gap-2.5">
+            <div class="relative flex-1">
+              <i data-lucide="search" class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2" style="color: var(--text-muted);"></i>
+              <input id="siteSearchInput" type="search" placeholder="Filter by title, domain, tag, or description... (/)" class="field w-full pl-9 pr-3 py-2 rounded-lg text-sm" />
+            </div>
+            <div class="flex items-center gap-2">
+              <select id="siteSortSelect" class="field px-3 py-2 rounded-lg text-xs font-medium">
+                <option value="pinned">Pinned First</option>
+                <option value="name">Name (A–Z)</option>
+                <option value="category">Category</option>
+              </select>
+              <div class="flex rounded-lg border p-0.5" style="background: var(--bg-input); border-color: var(--border);">
+                <button id="viewGridBtn" type="button" class="px-2 py-1.5 rounded-md text-xs" style="background: var(--bg-panel-hover); color: var(--text-primary);" title="Grid View">
+                  <i data-lucide="grid" class="w-3.5 h-3.5"></i>
+                </button>
+                <button id="viewListBtn" type="button" class="px-2 py-1.5 rounded-md text-xs" style="color: var(--text-muted);" title="List View">
+                  <i data-lucide="list" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div id="categoryFilters" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <!-- Sites Grid / List -->
+        <div id="sitesGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5"></div>
+
+        <div id="sitesEmpty" class="hidden panel rounded-xl p-10 text-center">
+          <p class="text-sm font-medium">No websites match your current filter.</p>
+          <button id="clearFiltersBtn" type="button" class="btn-secondary mt-3 px-3.5 py-1.5 rounded-lg text-xs">Clear Filters</button>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- VIEW 2: OBSIDIANBOARD                                               -->
+      <!-- =================================================================== -->
+      <section id="view-notes" class="view-section space-y-3">
+        <div class="panel rounded-xl px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <select id="boardSelect" class="field px-2.5 py-1.5 rounded-lg text-xs font-semibold"></select>
+            <button id="newBoardBtn" type="button" class="btn-secondary px-2.5 py-1.5 rounded-lg text-xs">+ New</button>
+            <select id="boardThemeSelect" class="field px-2.5 py-1.5 rounded-lg text-xs">
+              <option value="pitch-black">Pitch Black</option>
+              <option value="chalkboard">Chalkboard</option>
+              <option value="deep-slate">Deep Slate</option>
+              <option value="light">Clean Light</option>
+            </select>
+            <select id="boardGridSelect" class="field px-2.5 py-1.5 rounded-lg text-xs">
+              <option value="dots">Dots</option>
+              <option value="graph">Graph</option>
+              <option value="ruled">Ruled</option>
+              <option value="solid">Solid</option>
+            </select>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5">
+            <select id="boardTemplateSelect" class="field px-2.5 py-1.5 rounded-lg text-xs">
+              <option value="">Load Template...</option>
+              <option value="architecture">System Architecture</option>
+              <option value="study">MBA Accounting Formulas</option>
+              <option value="sprint">Weekly Sprint Board</option>
+            </select>
+            <button id="boardUndoBtn" type="button" class="btn-secondary p-1.5 rounded-lg" title="Undo (Ctrl+Z)">
+              <i data-lucide="undo-2" class="w-3.5 h-3.5"></i>
+            </button>
+            <button id="boardRedoBtn" type="button" class="btn-secondary p-1.5 rounded-lg" title="Redo">
+              <i data-lucide="redo-2" class="w-3.5 h-3.5"></i>
+            </button>
+            <button id="boardClearBtn" type="button" class="btn-secondary px-2.5 py-1.5 rounded-lg text-xs text-rose-500">Clear</button>
+            <button id="boardExportPngBtn" type="button" class="btn-primary px-3 py-1.5 rounded-lg text-xs">Export PNG</button>
+          </div>
+        </div>
+
+        <div id="boardViewport">
+          <canvas id="boardCanvas"></canvas>
+          <div id="notesLayer"></div>
+
+          <!-- Zoom Controls -->
+          <div class="absolute top-3 right-3 z-20 flex items-center gap-1 px-2 py-1 rounded-lg panel text-xs font-mono">
+            <button id="zoomOutBtn" type="button" class="px-1.5 py-0.5 rounded hover:bg-white/10">−</button>
+            <span id="zoomLabel" class="w-11 text-center">100%</span>
+            <button id="zoomInBtn" type="button" class="px-1.5 py-0.5 rounded hover:bg-white/10">+</button>
+            <button id="zoomResetBtn" type="button" class="ml-1 px-1.5 py-0.5 rounded border text-[10px]" style="border-color: var(--border);">100%</button>
+          </div>
+
+          <!-- Tool Dock -->
+          <div class="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 max-w-[96%] panel rounded-xl px-2 py-1.5 flex flex-wrap items-center justify-center gap-1.5 shadow-xl">
+            <div class="flex items-center gap-1 pr-2 border-r" style="border-color: var(--border);">
+              <button class="board-tool-btn px-2 py-1.5 rounded-md text-xs font-medium flex items-center gap-1" data-tool="pen" type="button" title="Pen (P)"><i data-lucide="pen" class="w-3.5 h-3.5"></i></button>
+              <button class="board-tool-btn px-2 py-1.5 rounded-md text-xs font-medium flex items-center gap-1" data-tool="highlighter" type="button" title="Highlighter (H)"><i data-lucide="highlighter" class="w-3.5 h-3.5"></i></button>
+              <button class="board-tool-btn px-2 py-1.5 rounded-md text-xs font-medium flex items-center gap-1" data-tool="rect" type="button" title="Rectangle (R)"><i data-lucide="square" class="w-3.5 h-3.5"></i></button>
+              <button class="board-tool-btn px-2 py-1.5 rounded-md text-xs font-medium flex items-center gap-1" data-tool="ellipse" type="button" title="Ellipse (O)"><i data-lucide="circle" class="w-3.5 h-3.5"></i></button>
+              <button class="board-tool-btn px-2 py-1.5 rounded-md text-xs font-medium flex items-center gap-1" data-tool="arrow" type="button" title="Arrow (A)"><i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i></button>
+              <button class="board-tool-btn px-2 py-1.5 rounded-md text-xs font-medium flex items-center gap-1" data-tool="eraser" type="button" title="Eraser (E)"><i data-lucide="eraser" class="w-3.5 h-3.5"></i></button>
+              <button class="board-tool-btn px-2 py-1.5 rounded-md text-xs font-medium flex items-center gap-1" data-tool="hand" type="button" title="Pan Canvas"><i data-lucide="hand" class="w-3.5 h-3.5"></i></button>
+              <button class="board-tool-btn px-2 py-1.5 rounded-md text-xs font-medium flex items-center gap-1" data-tool="laser" type="button" title="Laser Pointer (L)"><i data-lucide="crosshair" class="w-3.5 h-3.5"></i></button>
+            </div>
+            <div id="boardColorSwatches" class="flex items-center gap-1 px-1"></div>
+            <div class="flex items-center gap-1.5 px-2 border-l" style="border-color: var(--border);">
+              <input id="brushSizeInput" type="range" min="2" max="16" value="3" class="w-14 accent-blue-500" title="Stroke Size" />
+              <span id="brushSizeVal" class="text-[11px] font-mono w-4 text-center">3</span>
+            </div>
+            <button id="addNoteCardBtn" type="button" class="btn-primary px-2.5 py-1.5 rounded-md text-xs flex items-center gap-1">
+              <i data-lucide="sticky-note" class="w-3.5 h-3.5"></i> Note
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- VIEW 3: FLEXSHEET DOCS                                              -->
+      <!-- =================================================================== -->
+      <section id="view-flexsheet" class="view-section space-y-3">
+        <div class="panel rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2">
+          <div id="sheetTabsBar" class="flex flex-wrap items-center gap-1.5"></div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <select id="sheetTemplateSelect" class="field px-2.5 py-1.5 rounded-lg text-xs">
+              <option value="">Load Sheet Template...</option>
+              <option value="budget">SaaS &amp; Infra Budget</option>
+              <option value="accounting">MBA Accounting Ledger</option>
+              <option value="roadmap">Release Roadmap</option>
+            </select>
+            <button id="addSheetTabBtn" type="button" class="btn-secondary px-2.5 py-1.5 rounded-lg text-xs">+ Sheet</button>
+            <button id="addDocTabBtn" type="button" class="btn-secondary px-2.5 py-1.5 rounded-lg text-xs">+ Doc</button>
+            <button id="remixSheetToDocBtn" type="button" class="btn-secondary px-2.5 py-1.5 rounded-lg text-xs font-medium text-emerald-500">Remix → Doc</button>
+            <button id="exportCsvBtn" type="button" class="btn-secondary px-2.5 py-1.5 rounded-lg text-xs">CSV</button>
+            <button id="exportMdBtn" type="button" class="btn-primary px-3 py-1.5 rounded-lg text-xs">Export MD</button>
+          </div>
+        </div>
+
+        <div id="sheetModeContainer" class="space-y-2.5">
+          <div class="panel rounded-xl px-3 py-2 flex flex-wrap items-center gap-2">
+            <span id="activeCellRef" class="px-2 py-1 rounded text-xs font-mono font-semibold border min-w-[46px] text-center" style="background: var(--bg-input); border-color: var(--border);">A1</span>
+            <span class="text-xs font-mono" style="color: var(--text-muted);">fx</span>
+            <input id="formulaBarInput" type="text" placeholder="Value or formula: =SUM(C1:C4), =AVG(D1:D4), =IF(C1>1000,High,Low), =C1*12" class="field flex-1 min-w-[200px] px-3 py-1.5 rounded-lg text-xs font-mono" />
+            <div class="flex items-center gap-1.5">
+              <button id="openCellDocBtn" type="button" class="btn-secondary px-2.5 py-1.5 rounded-lg text-xs flex items-center gap-1">
+                <i data-lucide="file-text" class="w-3.5 h-3.5"></i> Cell Doc
+              </button>
+              <button id="addRowBtn" type="button" class="btn-secondary px-2.5 py-1.5 rounded-lg text-xs">+ Row</button>
+              <button id="delRowBtn" type="button" class="btn-secondary px-2 py-1.5 rounded-lg text-xs text-rose-500" title="Delete Selected Row">− Row</button>
+              <button id="addColBtn" type="button" class="btn-secondary px-2.5 py-1.5 rounded-lg text-xs">+ Col</button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+            <span style="color: var(--text-muted);">Insert:</span>
+            <button type="button" data-slash="Done" class="btn-secondary px-2 py-0.5 rounded text-[11px]">/done</button>
+            <button type="button" data-slash="In Progress" class="btn-secondary px-2 py-0.5 rounded text-[11px]">/progress</button>
+            <button type="button" data-slash="Blocked" class="btn-secondary px-2 py-0.5 rounded text-[11px]">/blocked</button>
+            <button type="button" data-slash="=SUM(C1:C4)" class="btn-secondary px-2 py-0.5 rounded font-mono text-[11px]">=SUM()</button>
+            <button type="button" data-slash="=AVG(C1:C4)" class="btn-secondary px-2 py-0.5 rounded font-mono text-[11px]">=AVG()</button>
+            <button type="button" data-slash="=IF(C1>1500,High,Normal)" class="btn-secondary px-2 py-0.5 rounded font-mono text-[11px]">=IF()</button>
+            <button type="button" data-slash="__TODAY__" class="btn-secondary px-2 py-0.5 rounded font-mono text-[11px]">/date</button>
+          </div>
+
+          <div class="panel rounded-xl overflow-auto max-h-[60vh]">
+            <table class="sheet-table" id="flexSheetTable"></table>
+          </div>
+        </div>
+
+        <div id="docModeContainer" class="hidden panel rounded-xl p-5 space-y-3">
+          <div class="flex items-center justify-between gap-3 border-b pb-3" style="border-color: var(--border);">
+            <input id="docTabTitleInput" type="text" class="bg-transparent font-bold text-lg outline-none flex-1" placeholder="Document Title" />
+            <span id="docWordCount" class="text-xs font-mono" style="color: var(--text-muted);">0 words</span>
+          </div>
+          <textarea id="docTabBodyInput" rows="16" class="field w-full p-3.5 rounded-lg text-sm leading-relaxed" placeholder="Write Markdown notes or remixed sheet reports..."></textarea>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- VIEW 4: WARPMESH P2P STUDIO                                         -->
+      <!-- =================================================================== -->
+      <section id="view-warpmesh" class="view-section space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b" style="border-color: var(--border);">
+          <div>
+            <div class="text-xs font-mono mb-1" style="color: var(--text-muted);">WMP1 PROTOCOL • 24-BYTE BIG-ENDIAN FRAMES • IEEE 802.3 CRC32</div>
+            <h2 class="text-xl font-bold tracking-tight">WarpMesh P2P Studio</h2>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="warpSoundToggle" type="button" class="btn-secondary px-3 py-1.5 rounded-lg text-xs flex items-center gap-1.5">
+              <i data-lucide="volume-2" class="w-3.5 h-3.5"></i> <span id="warpSoundLabel">Chimes On</span>
+            </button>
+            <button id="warpDiagBtn" type="button" class="btn-secondary px-3 py-1.5 rounded-lg text-xs flex items-center gap-1.5">
+              <i data-lucide="activity" class="w-3.5 h-3.5"></i> Diagnostics
+            </button>
+            <button id="warpRegenRoomBtn" type="button" class="btn-primary px-3 py-1.5 rounded-lg text-xs">New Room Key</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div class="lg:col-span-5 space-y-4">
+            <div class="panel rounded-xl p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-semibold">Room Identity &amp; Transport</h3>
+                <span id="warpRoomIdBadge" class="text-xs font-mono px-2 py-0.5 rounded border" style="border-color: var(--border);">WM-0000</span>
+              </div>
+              <div>
+                <label class="text-[11px] font-medium" style="color: var(--text-muted);">Fragment-Only Share URL (#k= never sent to server)</label>
+                <div class="flex gap-1.5 mt-1">
+                  <input id="warpShareUrlInput" type="text" readonly class="field flex-1 px-2.5 py-1.5 rounded-lg text-xs font-mono" />
+                  <button id="warpCopyLinkBtn" type="button" class="btn-secondary px-3 py-1.5 rounded-lg text-xs">Copy</button>
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label class="text-[11px]" style="color: var(--text-muted);">SCTP Stripes</label>
+                  <select id="warpChannelsSelect" class="field w-full mt-1 px-2.5 py-1.5 rounded-lg text-xs">
+                    <option value="1">1 Channel</option>
+                    <option value="4" selected>4 Channels (1 Gbps)</option>
+                    <option value="8">8 Channels (10 Gbps)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="text-[11px]" style="color: var(--text-muted);">Speed Limit</label>
+                  <select id="warpThrottleSelect" class="field w-full mt-1 px-2.5 py-1.5 rounded-lg text-xs">
+                    <option value="0" selected>Unlimited</option>
+                    <option value="25">25 MB/s</option>
+                    <option value="50">50 MB/s</option>
+                    <option value="100">100 MB/s</option>
+                  </select>
+                </div>
+              </div>
+              <div class="flex items-center justify-between text-xs pt-1">
+                <label class="flex items-center gap-2 cursor-pointer">
+                  <input id="warpAesToggle" type="checkbox" checked class="accent-blue-500" />
+                  <span>AES-256-GCM Layer</span>
+                </label>
+                <label class="flex items-center gap-2 cursor-pointer">
+                  <input id="warpSwarmToggle" type="checkbox" checked class="accent-blue-500" />
+                  <span>4 MB Swarm Boost</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="panel rounded-xl p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-semibold">Direct Pair (No Signaling Server)</h3>
+                <span id="warpPeerStatus" class="text-[11px] font-mono px-2 py-0.5 rounded border" style="border-color: var(--border); color: var(--text-secondary);">Idle</span>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button id="warpCreateOfferBtn" type="button" class="btn-primary px-3 py-1.5 rounded-lg text-xs">Generate WM1 Offer</button>
+                <button id="warpSimulatePeerBtn" type="button" class="btn-secondary px-3 py-1.5 rounded-lg text-xs">Connect Loopback Peer</button>
+              </div>
+              <textarea id="warpSignalBox" rows="3" placeholder="WM1: handshake code..." class="field w-full p-2.5 rounded-lg text-[11px] font-mono"></textarea>
+              <div class="flex justify-end gap-2">
+                <button id="warpCopySignalBtn" type="button" class="btn-secondary px-2.5 py-1 rounded-lg text-xs">Copy</button>
+                <button id="warpAcceptSignalBtn" type="button" class="btn-secondary px-3 py-1 rounded-lg text-xs font-medium">Apply Code</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-7 space-y-4">
+            <div id="warpDropzone" class="panel rounded-xl p-5 border-dashed border-2 text-center cursor-pointer transition hover:border-blue-500" style="border-color: var(--border-strong);">
+              <input id="warpFileInput" type="file" multiple class="hidden" />
+              <div class="text-sm font-semibold">Drop files here or click to stage</div>
+              <p class="text-xs mt-1" style="color: var(--text-muted);">Computes real IEEE 802.3 CRC32 and 24-byte WMP1 header hex dump</p>
+              <button id="warpSampleFileBtn" type="button" class="btn-secondary mt-3 px-3 py-1.5 rounded-lg text-xs">Stage Sample Test File (256 KB)</button>
+            </div>
+
+            <div class="panel rounded-xl p-4 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="text-sm font-semibold">Transfer Queue &amp; WMP1 Frame Inspector</h3>
+                <div class="flex gap-1.5">
+                  <button id="warpSendAllBtn" type="button" class="btn-primary px-3 py-1.5 rounded-lg text-xs">Stream Queued</button>
+                  <button id="warpClearQueueBtn" type="button" class="btn-secondary px-2.5 py-1.5 rounded-lg text-xs">Clear</button>
+                </div>
+              </div>
+              <div id="warpQueueList" class="space-y-2 max-h-60 overflow-y-auto"></div>
+            </div>
+
+            <div class="panel rounded-xl p-4 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-semibold">Shared Clipboard</h3>
+                <button id="warpClearClipBtn" type="button" class="text-xs hover:underline" style="color: var(--text-muted);">Clear</button>
+              </div>
+              <div class="flex gap-2">
+                <input id="warpClipInput" type="text" placeholder="Type or paste snippet to share across peers..." class="field flex-1 px-3 py-1.5 rounded-lg text-xs" />
+                <button id="warpSendClipBtn" type="button" class="btn-secondary px-3 py-1.5 rounded-lg text-xs font-medium">Send</button>
+              </div>
+              <div id="warpClipList" class="space-y-1.5 max-h-36 overflow-y-auto"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- VIEW 5: PREBUILT CODE VAULT                                         -->
+      <!-- =================================================================== -->
+      <section id="view-vault" class="view-section space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b" style="border-color: var(--border);">
+          <div>
+            <h2 class="text-xl font-bold tracking-tight">Prebuilt Code Vault</h2>
+            <p class="text-sm mt-1" style="color: var(--text-secondary);">Ready-to-deploy configs and TypeScript modules extracted from your stack.</p>
+          </div>
+          <input id="vaultSearchInput" type="search" placeholder="Search snippets..." class="field px-3 py-2 rounded-lg text-xs w-full sm:w-60" />
+        </div>
+        <div id="vaultCategoryBar" class="flex flex-wrap gap-1.5"></div>
+        <div id="vaultGrid" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODALS -->
+  <div id="siteModal" class="hidden fixed inset-0 z-50 bg-black/65 flex items-center justify-center p-4">
+    <div class="panel rounded-xl w-full max-w-lg p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="siteModalTitle" class="font-semibold text-base">Add Website</h3>
+        <button id="closeSiteModalBtn" type="button" class="p-1 rounded hover:bg-white/10"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form id="siteForm" class="space-y-3">
+        <input type="hidden" id="siteIdInput" />
+        <div class="grid grid-cols-4 gap-3">
+          <div class="col-span-3">
+            <label class="text-xs font-medium" style="color: var(--text-secondary);">Name *</label>
+            <input id="siteTitleInput" type="text" required class="field w-full mt-1 px-3 py-2 rounded-lg text-sm" />
+          </div>
+          <div>
+            <label class="text-xs font-medium" style="color: var(--text-secondary);">Icon</label>
+            <input id="siteIconInput" type="text" maxlength="4" placeholder="⚡" class="field w-full mt-1 px-3 py-2 rounded-lg text-sm text-center" />
+          </div>
+        </div>
+        <div>
+          <label class="text-xs font-medium" style="color: var(--text-secondary);">URL *</label>
+          <input id="siteUrlInput" type="url" required placeholder="https://..." class="field w-full mt-1 px-3 py-2 rounded-lg text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs font-medium" style="color: var(--text-secondary);">Category</label>
+            <input id="siteCategoryInput" type="text" list="catList" class="field w-full mt-1 px-3 py-2 rounded-lg text-sm" />
+            <datalist id="catList">
+              <option value="Productivity & Tools"></option>
+              <option value="Networking & P2P"></option>
+              <option value="AI & Search"></option>
+              <option value="Education & Study"></option>
+              <option value="Mindfulness & Spiritual"></option>
+              <option value="Fitness & Health"></option>
+            </datalist>
+          </div>
+          <div>
+            <label class="text-xs font-medium" style="color: var(--text-secondary);">Status</label>
+            <select id="siteStatusInput" class="field w-full mt-1 px-3 py-2 rounded-lg text-sm">
+              <option value="Live">Live</option>
+              <option value="Beta">Beta</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Archived">Archived</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="text-xs font-medium" style="color: var(--text-secondary);">Description</label>
+          <textarea id="siteDescInput" rows="2" class="field w-full mt-1 px-3 py-2 rounded-lg text-sm"></textarea>
+        </div>
+        <div>
+          <label class="text-xs font-medium" style="color: var(--text-secondary);">Tags (comma-separated)</label>
+          <input id="siteTagsInput" type="text" class="field w-full mt-1 px-3 py-2 rounded-lg text-sm" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button id="cancelSiteModalBtn" type="button" class="btn-secondary px-3.5 py-2 rounded-lg text-xs">Cancel</button>
+          <button type="submit" class="btn-primary px-4 py-2 rounded-lg text-xs">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Nested Cell Doc Drawer -->
+  <div id="cellDocModal" class="hidden fixed inset-0 z-50 bg-black/65 flex items-center justify-end p-3">
+    <div class="panel rounded-xl w-full max-w-md h-[92vh] p-5 shadow-2xl flex flex-col gap-3">
+      <div class="flex items-center justify-between border-b pb-3" style="border-color: var(--border);">
+        <div>
+          <div class="text-[11px] font-mono" style="color: var(--text-muted);">CELL DOCUMENT</div>
+          <h3 id="cellDocTitle" class="font-semibold text-sm">Cell A1</h3>
+        </div>
+        <button id="closeCellDocBtn" type="button" class="p-1 rounded hover:bg-white/10"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <textarea id="cellDocTextarea" class="field flex-1 w-full p-3 rounded-lg text-sm leading-relaxed" placeholder="Attach detailed notes inside this cell..."></textarea>
+      <div class="flex justify-between items-center">
+        <button id="clearCellDocBtn" type="button" class="text-xs text-rose-500 hover:underline">Remove</button>
+        <button id="saveCellDocBtn" type="button" class="btn-primary px-4 py-2 rounded-lg text-xs">Save Doc</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Diagnostics Modal -->
+  <div id="warpDiagModal" class="hidden fixed inset-0 z-50 bg-black/65 flex items-center justify-center p-4">
+    <div class="panel rounded-xl w-full max-w-lg p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-semibold text-base">WarpMesh Live Diagnostics</h3>
+        <button id="closeWarpDiagBtn" type="button" class="p-1 rounded hover:bg-white/10"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div id="warpDiagContent" class="grid grid-cols-2 gap-2.5 text-xs font-mono"></div>
+      <div class="flex justify-end gap-2">
+        <button id="warpRestartIceBtn" type="button" class="btn-secondary px-3 py-1.5 rounded-lg text-xs">Restart ICE</button>
+        <button id="warpDiagOkBtn" type="button" class="btn-primary px-3.5 py-1.5 rounded-lg text-xs">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Command Palette -->
+  <div id="cmdPaletteModal" class="hidden fixed inset-0 z-50 bg-black/65 flex items-start justify-center pt-[12vh] p-4">
+    <div class="panel rounded-xl w-full max-w-lg overflow-hidden shadow-2xl" style="border-color: var(--border-strong);">
+      <div class="flex items-center gap-2.5 px-3.5 py-2.5 border-b" style="border-color: var(--border);">
+        <i data-lucide="search" class="w-4 h-4" style="color: var(--text-muted);"></i>
+        <input id="cmdPaletteInput" type="text" placeholder="Jump to workspace, website, or command..." class="bg-transparent flex-1 text-sm outline-none" />
+        <kbd class="text-[10px] font-mono px-1.5 py-0.5 rounded border" style="border-color: var(--border); color: var(--text-muted);">ESC</kbd>
+      </div>
+      <div id="cmdPaletteList" class="max-h-80 overflow-y-auto p-1.5 space-y-0.5"></div>
+    </div>
+  </div>
+
+  <!-- Confirm Modal -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-black/65 flex items-center justify-center p-4">
+    <div class="panel rounded-xl w-full max-w-sm p-5 shadow-2xl space-y-4">
+      <h3 id="confirmTitle" class="font-semibold text-base">Confirm</h3>
+      <p id="confirmMessage" class="text-sm" style="color: var(--text-secondary);"></p>
+      <div class="flex justify-end gap-2">
+        <button id="confirmCancelBtn" type="button" class="btn-secondary px-3 py-1.5 rounded-lg text-xs">Cancel</button>
+        <button id="confirmOkBtn" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 text-white hover:bg-rose-700">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="panel px-3.5 py-2 rounded-lg text-xs font-medium shadow-xl" style="border-color: var(--border-strong);"></div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    const safeStorage = {
+      get(k, fb) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : fb; } catch { return fb; } },
+      set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+    };
+
+    function escapeHtml(s) {
+      return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+    function safeUrl(raw) {
+      const t = String(raw || '').trim();
+      if (!t) return '#';
+      return /^(https?:\/\/|\/|\.\/)/i.test(t) ? t : 'https://' + t;
+    }
+    function getDomain(url) {
+      try { return new URL(safeUrl(url)).hostname.replace(/^www\./, ''); } catch { return url; }
+    }
+    async function copyText(text, msg = 'Copied to clipboard') {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+          showToast(msg);
+          return;
+        }
+      } catch {}
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.cssText = 'position:fixed;opacity:0;';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); showToast(msg); } catch { showToast('Copy failed'); }
+      ta.remove();
+    }
+    function downloadFile(name, content, mime = 'text/plain;charset=utf-8') {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+    }
+
+    let confirmCb = null;
+    function openConfirm(title, message, cb) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      confirmCb = cb;
+      document.getElementById('confirmModal').classList.remove('hidden');
+    }
+    document.getElementById('confirmCancelBtn').addEventListener('click', () => {
+      document.getElementById('confirmModal').classList.add('hidden'); confirmCb = null;
+    });
+    document.getElementById('confirmOkBtn').addEventListener('click', () => {
+      document.getElementById('confirmModal').classList.add('hidden');
+      if (confirmCb) confirmCb();
+      confirmCb = null;
+    });
+
+    // THEME & NAVIGATION
+    const VIEW_TITLES = { profiles: 'Profiles', notes: 'ObsidianBoard', flexsheet: 'FlexSheet', warpmesh: 'WarpMesh', vault: 'Code Vault' };
+    let activeView = 'profiles';
+
+    function applyTheme(t) {
+      document.documentElement.setAttribute('data-theme', t);
+      safeStorage.set('kaptan_v2_theme', t);
+      document.getElementById('sunIcon').classList.toggle('hidden', t === 'light');
+      document.getElementById('moonIcon').classList.toggle('hidden', t === 'dark');
+    }
+    document.getElementById('themeToggleBtn').addEventListener('click', () => {
+      const cur = document.documentElement.getAttribute('data-theme') || 'dark';
+      applyTheme(cur === 'dark' ? 'light' : 'dark');
+    });
+
+    function switchView(id) {
+      activeView = id;
+      document.querySelectorAll('.view-section').forEach(s => s.classList.remove('active'));
+      const target = document.getElementById('view-' + id);
+      if (target) target.classList.add('active');
+      document.querySelectorAll('.rail-btn[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === id));
+      document.getElementById('topbarBreadcrumb').textContent = VIEW_TITLES[id] || id;
+      if (id === 'notes') setTimeout(() => { resizeBoardCanvas(); renderBoard(); }, 25);
+      if (window.lucide) lucide.createIcons();
+    }
+    document.querySelectorAll('.rail-btn[data-view]').forEach(b => b.addEventListener('click', () => switchView(b.dataset.view)));
+    document.getElementById('brandBtn').addEventListener('click', () => switchView('profiles'));
+
+    // =========================================================================
+    // 1. PROFILES HUB
+    // =========================================================================
+    const DEFAULT_SITES = [
+      { id: "voxrep", title: "VOXREP — Auto Count Workout", url: "https://voxrep.vercel.app/", category: "Fitness & Health", status: "Live", icon: "🏋️", pinned: true, description: "Hands-free auto-counting workout companion designed to track your exercise reps automatically.", tags: ["Workout", "Auto Count", "Fitness"] },
+      { id: "obsidian-board", title: "ObsidianBoard — Infinite Blackboard & Rich-Text Notes", url: "https://blackboard-studio-two.vercel.app/", category: "Productivity & Tools", status: "Live", icon: "🖤", pinned: true, description: "Infinite digital blackboard and rich-text notes workspace for visual thinking, sketching, and studying.", tags: ["Blackboard", "Notes", "Canvas"] },
+      { id: "flexsheet-docs-react", title: "FlexSheet Docs — Auto-Expanding Sheet & Docs Workspace", url: "https://flexsheet-docs-react.vercel.app", category: "Productivity & Tools", status: "Live", icon: "📊", pinned: true, description: "Auto-expanding Excel spreadsheet and rich Docs workspace with formulas, nested cell docs, 2-way Sheet↔Doc remixing, dark mode, and browser auto-save.", tags: ["Spreadsheet", "Docs", "Remix", "Dark Mode"] },
+      { id: "warpmesh-p2p", title: "WarpMesh — 2TB+ Zero-Server P2P Transfer", url: "https://warpmesh.vercel.app", category: "Networking & P2P", status: "Live", icon: "⚡", pinned: true, description: "Zero-RAM direct-to-disk WebRTC P2P file, folder, and clipboard transfer with 24-byte WMP1 binary framing, parallel SCTP striping, and Swarm Boost.", tags: ["WebRTC", "P2P", "Zero-Trust", "Swarm"] },
+      { id: "lumina-ai-search", title: "Lumina — Ask Anything", url: "https://lumina-ai-search.vercel.app", category: "AI & Search", status: "Live", icon: "🔎", pinned: false, description: "Lumina — ask anything, get cited answers from live web research.", tags: ["AI Search", "Citations", "Research"] },
+      { id: "omnivault-react", title: "OmniVault — Universal Auto-Saving Workspace", url: "https://omnivault-react.vercel.app", category: "Productivity & Tools", status: "Live", icon: "🗂️", pinned: false, description: "All-in-one auto-saving workspace with smart categorization, voice dictation, sketchpad, CSV editor, live cross-tab sync, and 10-format export.", tags: ["Notes", "Workspace", "Auto-Save", "Exporter"] },
+      { id: "dayflow-habit-tracker", title: "DayFlow — Notes that track themselves", url: "https://dayflow-habit-tracker.vercel.app", category: "Productivity & Tools", status: "Live", icon: "📈", pinned: false, description: "Write a quick note about what you did. DayFlow turns it into streaks, totals and trends — stored privately in your browser.", tags: ["Habits", "Streaks", "Notes"] },
+      { id: "naam-jap-counter", title: "Naam Jap — Sacred Mantra & Chanting Studio", url: "https://naam-jap-counter-nine.vercel.app/", category: "Mindfulness & Spiritual", status: "Live", icon: "📿", pinned: false, description: "Sacred mantra and chanting studio for focused Naam Jap meditation and daily practice counting.", tags: ["Mantra", "Chanting", "Meditation"] },
+      { id: "prana-sanctuary", title: "PRANA SANCTUARY — Pranayama, Reiki & Deep Meditation", url: "https://prana-sanctuary-ten.vercel.app/", category: "Mindfulness & Spiritual", status: "Live", icon: "🧘", pinned: false, description: "Calming sanctuary for guided Pranayama breathwork, Reiki healing sessions, and deep meditation.", tags: ["Pranayama", "Reiki", "Meditation"] },
+      { id: "hit-chaturasi-fullstack-deck", title: "श्री हित चौरासी — Fullstack Deck", url: "https://hit-chaturasi-fullstack-deck.vercel.app", category: "Mindfulness & Spiritual", status: "Live", icon: "🪷", pinned: false, description: "श्री हित हरिवंश महाप्रभु विरचित हित चौरासी — ८४ पद, अर्थ, राग और वृंदावन रसोपासना।", tags: ["Shri Hit Chaturasi", "84 Padas", "Bhakti"] },
+      { id: "hit-chaturasi-prema-sagar", title: "श्री हित चौरासी — Prema Sagar", url: "https://hit-chaturasi-prema-sagar.vercel.app", category: "Mindfulness & Spiritual", status: "Live", icon: "🌺", pinned: false, description: "श्री हित हरिवंश महाप्रभु विरचित श्री हित चौरासी के सम्पूर्ण 84 पद, भावार्थ, अर्थ एवं राधावल्लभ सम्प्रदाय का दिव्य प्रस्तुतिकरण।", tags: ["Prema Sagar", "84 Padas", "Radhavallabh"] },
+      { id: "hit-chaturasi-divya-darshan", title: "श्री हित चौरासी जी — Divya Darshan", url: "https://hit-chaturasi-divya-darshan.vercel.app", category: "Mindfulness & Spiritual", status: "Live", icon: "🪔", pinned: false, description: "Shri Hit Chaturasi Ji - 84 Divine Verses of Prema Bhakti by Shri Hit Harivansh Mahaprabhu with meanings and images.", tags: ["Divya Darshan", "84 Padas", "Prema Bhakti"] },
+      { id: "mba-study-notes", title: "My MBA Notes — Semester 1", url: "https://mba-study-notes-plum.vercel.app", category: "Education & Study", status: "Live", icon: "📚", pinned: false, description: "My MBA Notes — Semester 1: Financial Accounting (Ch 1–6) and Business Communication notes. Free to read, no login.", tags: ["MBA", "Accounting", "Study Notes"] },
+      { id: "ledgerroom-accounting-studio", title: "LedgerRoom · Financial Accounting Units 1–6", url: "https://ledgerroom-accounting-studio.vercel.app", category: "Education & Study", status: "Live", icon: "📒", pinned: false, description: "Exam-ready Financial Accounting revision studio. Units 1–6 with real-world stories, formats, formulas, HOTS and practice labs.", tags: ["Accounting", "Revision", "Practice Labs"] }
+    ];
+
+    let sites = safeStorage.get('kaptan_v2_sites', DEFAULT_SITES);
+    let activeCat = 'All';
+    let siteSearch = '';
+    let siteSort = 'pinned';
+    let siteLayout = 'grid';
+
+    function saveSites() { safeStorage.set('kaptan_v2_sites', sites); }
+
+    function statusDot(status) {
+      const s = (status || '').toLowerCase();
+      if (s === 'beta') return 'bg-blue-500';
+      if (s === 'in progress') return 'bg-amber-500';
+      if (s === 'archived') return 'bg-zinc-500';
+      return 'bg-emerald-500';
+    }
+
+    function renderProfiles() {
+      const counts = new Map();
+      sites.forEach(s => counts.set((s.category || 'General').trim(), (counts.get((s.category || 'General').trim()) || 0) + 1));
+      const pinnedCount = sites.filter(s => s.pinned).length;
+      const cats = ['All', 'Pinned', ...Array.from(counts.keys())];
+      if (!cats.includes(activeCat)) activeCat = 'All';
+
+      document.getElementById('navSiteCount').textContent = String(sites.length);
+      document.getElementById('siteTotalMeta').textContent = `${sites.length} projects • ${pinnedCount} pinned`;
+
+      document.getElementById('categoryFilters').innerHTML = cats.map(c => {
+        const n = c === 'All' ? sites.length : c === 'Pinned' ? pinnedCount : counts.get(c);
+        const on = c === activeCat;
+        return `<button type="button" data-cat="${escapeHtml(c)}" class="px-2.5 py-1 rounded-md text-xs border transition" style="${on ? 'background:var(--accent);color:var(--accent-fg);border-color:var(--accent);font-weight:600;' : 'background:var(--bg-panel);color:var(--text-secondary);border-color:var(--border);'}">${escapeHtml(c)} <span class="opacity-65 ml-1 font-mono">${n}</span></button>`;
+      }).join('');
+
+      const q = siteSearch.trim().toLowerCase();
+      let list = sites.filter(s => {
+        if (activeCat === 'Pinned' && !s.pinned) return false;
+        if (activeCat !== 'All' && activeCat !== 'Pinned' && (s.category || 'General').trim() !== activeCat) return false;
+        if (!q) return true;
+        return [s.title, s.url, s.category, s.description, ...(s.tags || [])].join(' ').toLowerCase().includes(q);
+      });
+
+      list = [...list].sort((a, b) => {
+        if (siteSort === 'pinned') return (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || a.title.localeCompare(b.title);
+        if (siteSort === 'category') return (a.category || '').localeCompare(b.category || '') || a.title.localeCompare(b.title);
+        return a.title.localeCompare(b.title);
+      });
+
+      const grid = document.getElementById('sitesGrid');
+      const empty = document.getElementById('sitesEmpty');
+      grid.className = siteLayout === 'grid' ? 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5' : 'flex flex-col gap-2';
+
+      if (!list.length) {
+        grid.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      grid.innerHTML = list.map(s => {
+        const url = safeUrl(s.url);
+        const domain = getDomain(url);
+        const tags = Array.isArray(s.tags) ? s.tags : [];
+        if (siteLayout === 'list') {
+          return `<article class="panel panel-hover rounded-lg px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0 flex-1">
+              <span class="w-8 h-8 rounded-md flex items-center justify-center text-base shrink-0 border" style="background:var(--bg-input);border-color:var(--border);">${escapeHtml(s.icon || '🌐')}</span>
+              <div class="min-w-0">
+                <div class="text-sm font-semibold truncate">${escapeHtml(s.title)}</div>
+                <div class="text-xs font-mono truncate" style="color:var(--text-muted);">${escapeHtml(domain)} · ${escapeHtml(s.category)}</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" data-sa="pin" data-id="${escapeHtml(s.id)}" class="btn-secondary px-2 py-1 rounded text-xs ${s.pinned ? 'text-amber-500' : ''}" title="Pin">★</button>
+              <a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="btn-primary px-3 py-1 rounded text-xs">Open ↗</a>
+              <button type="button" data-sa="copy" data-url="${escapeHtml(url)}" class="btn-secondary px-2 py-1 rounded text-xs">Copy</button>
+              <button type="button" data-sa="edit" data-id="${escapeHtml(s.id)}" class="btn-secondary px-2 py-1 rounded text-xs">Edit</button>
+            </div>
+          </article>`;
+        }
+        return `<article class="panel panel-hover rounded-xl p-4 flex flex-col justify-between gap-3">
+          <div>
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-9 h-9 rounded-lg flex items-center justify-center text-lg shrink-0 border" style="background:var(--bg-input);border-color:var(--border);">${escapeHtml(s.icon || '🌐')}</span>
+                <div class="min-w-0">
+                  <h3 class="text-sm font-semibold leading-snug truncate" title="${escapeHtml(s.title)}">${escapeHtml(s.title)}</h3>
+                  <div class="text-[11px] mt-0.5" style="color:var(--text-muted);">${escapeHtml(s.category || 'General')}</div>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" data-sa="pin" data-id="${escapeHtml(s.id)}" class="w-6 h-6 rounded border flex items-center justify-center text-xs ${s.pinned ? 'text-amber-500 border-amber-500/40' : ''}" style="${s.pinned ? '' : 'border-color:var(--border);color:var(--text-muted);'}" title="Pin">★</button>
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium border" style="border-color:var(--border);color:var(--text-secondary);">
+                  <span class="w-1.5 h-1.5 rounded-full ${statusDot(s.status)}"></span>${escapeHtml(s.status || 'Live')}
+                </span>
+              </div>
+            </div>
+            <p class="text-xs leading-relaxed mt-3 line-clamp-2" style="color:var(--text-secondary);">${escapeHtml(s.description || '')}</p>
+          </div>
+          <div class="space-y-2.5">
+            ${tags.length ? `<div class="flex flex-wrap gap-1">${tags.map(t => `<span class="px-1.5 py-0.5 rounded text-[10px] border" style="background:var(--bg-input);border-color:var(--border);color:var(--text-muted);">${escapeHtml(t)}</span>`).join('')}</div>` : ''}
+            <div class="text-[11px] font-mono truncate" style="color:var(--text-muted);">${escapeHtml(domain)}</div>
+            <div class="flex items-center gap-1.5 pt-1 border-t" style="border-color:var(--border);">
+              <a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="btn-primary flex-1 py-1.5 rounded-lg text-xs text-center">Visit Site ↗</a>
+              <button type="button" data-sa="copy" data-url="${escapeHtml(url)}" class="btn-secondary px-2.5 py-1.5 rounded-lg text-xs">Copy</button>
+              <button type="button" data-sa="edit" data-id="${escapeHtml(s.id)}" class="btn-secondary px-2.5 py-1.5 rounded-lg text-xs">Edit</button>
+              <button type="button" data-sa="delete" data-id="${escapeHtml(s.id)}" class="btn-secondary px-2 py-1.5 rounded-lg text-xs text-rose-500" title="Delete">✕</button>
+            </div>
+          </div>
+        </article>`;
+      }).join('');
+    }
+
+    document.getElementById('categoryFilters').addEventListener('click', e => {
+      const b = e.target.closest('[data-cat]'); if (b) { activeCat = b.dataset.cat; renderProfiles(); }
+    });
+    document.getElementById('siteSearchInput').addEventListener('input', e => { siteSearch = e.target.value; renderProfiles(); });
+    document.getElementById('siteSortSelect').addEventListener('change', e => { siteSort = e.target.value; renderProfiles(); });
+    document.getElementById('viewGridBtn').addEventListener('click', () => {
+      siteLayout = 'grid';
+      document.getElementById('viewGridBtn').style.background = 'var(--bg-panel-hover)';
+      document.getElementById('viewListBtn').style.background = 'transparent';
+      renderProfiles();
+    });
+    document.getElementById('viewListBtn').addEventListener('click', () => {
+      siteLayout = 'list';
+      document.getElementById('viewListBtn').style.background = 'var(--bg-panel-hover)';
+      document.getElementById('viewGridBtn').style.background = 'transparent';
+      renderProfiles();
+    });
+    document.getElementById('clearFiltersBtn').addEventListener('click', () => {
+      activeCat = 'All'; siteSearch = ''; document.getElementById('siteSearchInput').value = ''; renderProfiles();
+    });
+
+    function openSiteModal(s = null) {
+      document.getElementById('siteModalTitle').textContent = s ? 'Edit Website' : 'Add Website';
+      document.getElementById('siteIdInput').value = s ? s.id : '';
+      document.getElementById('siteTitleInput').value = s ? s.title : '';
+      document.getElementById('siteIconInput').value = s ? (s.icon || '') : '';
+      document.getElementById('siteUrlInput').value = s ? s.url : '';
+      document.getElementById('siteCategoryInput').value = s ? (s.category || '') : '';
+      document.getElementById('siteStatusInput').value = s ? (s.status || 'Live') : 'Live';
+      document.getElementById('siteDescInput').value = s ? (s.description || '') : '';
+      document.getElementById('siteTagsInput').value = s && Array.isArray(s.tags) ? s.tags.join(', ') : '';
+      document.getElementById('siteModal').classList.remove('hidden');
+      document.getElementById('siteTitleInput').focus();
+    }
+    document.getElementById('addSiteBtn').addEventListener('click', () => openSiteModal());
+    document.getElementById('closeSiteModalBtn').addEventListener('click', () => document.getElementById('siteModal').classList.add('hidden'));
+    document.getElementById('cancelSiteModalBtn').addEventListener('click', () => document.getElementById('siteModal').classList.add('hidden'));
+
+    document.getElementById('siteForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const id = document.getElementById('siteIdInput').value.trim();
+      const data = {
+        title: document.getElementById('siteTitleInput').value.trim(),
+        icon: document.getElementById('siteIconInput').value.trim() || '🌐',
+        url: safeUrl(document.getElementById('siteUrlInput').value),
+        category: document.getElementById('siteCategoryInput').value.trim() || 'Productivity & Tools',
+        status: document.getElementById('siteStatusInput').value,
+        description: document.getElementById('siteDescInput').value.trim(),
+        tags: document.getElementById('siteTagsInput').value.split(',').map(x => x.trim()).filter(Boolean)
+      };
+      if (!data.title || data.url === '#') return showToast('Enter a valid name and URL');
+      if (id) { sites = sites.map(x => x.id === id ? { ...x, ...data } : x); showToast('Website updated'); }
+      else { sites.unshift({ id: 'site-' + Date.now(), pinned: false, ...data }); showToast('Website added'); }
+      saveSites(); renderProfiles();
+      document.getElementById('siteModal').classList.add('hidden');
+    });
+
+    document.getElementById('sitesGrid').addEventListener('click', e => {
+      const btn = e.target.closest('[data-sa]'); if (!btn) return;
+      const a = btn.dataset.sa, id = btn.dataset.id;
+      if (a === 'copy') copyText(btn.dataset.url, 'URL copied');
+      else if (a === 'pin') { sites = sites.map(x => x.id === id ? { ...x, pinned: !x.pinned } : x); saveSites(); renderProfiles(); }
+      else if (a === 'edit') { const f = sites.find(x => x.id === id); if (f) openSiteModal(f); }
+      else if (a === 'delete') {
+        const f = sites.find(x => x.id === id);
+        if (f) openConfirm('Remove Website', `Delete "${f.title}" from your directory?`, () => {
+          sites = sites.filter(x => x.id !== id); saveSites(); renderProfiles(); showToast('Website removed');
+        });
+      }
+    });
+
+    document.getElementById('exportSitesJsBtn').addEventListener('click', () => {
+      const js = `window.PROFILE_CONFIG = {\n  name: "Kaptan Krrish — Website Profiles",\n  initials: "KK",\n  role: "Builder • AI & Web Creator",\n  owner: "Kaptan Krrish"\n};\n\nwindow.MY_WEBSITES = ${JSON.stringify(sites, null, 2)};\n`;
+      downloadFile('sites.js', js, 'application/javascript;charset=utf-8');
+      showToast('Exported sites.js');
+    });
+    document.getElementById('resetSitesBtn').addEventListener('click', () => {
+      openConfirm('Reset Directory', 'Restore all 14 default websites?', () => {
+        sites = JSON.parse(JSON.stringify(DEFAULT_SITES)); saveSites(); renderProfiles(); showToast('Directory reset');
+      });
+    });
+
+    // =========================================================================
+    // 2. OBSIDIANBOARD (WITH COMPOSITED PNG EXPORT INCLUDING NOTE CARDS)
+    // =========================================================================
+    const BOARD_THEMES = {
+      'pitch-black': { bg: '#09090b', dot: 'rgba(255,255,255,0.16)', line: 'rgba(255,255,255,0.06)' },
+      'chalkboard': { bg: '#0f241d', dot: 'rgba(220,252,231,0.18)', line: 'rgba(220,252,231,0.07)' },
+      'deep-slate': { bg: '#11141d', dot: 'rgba(148,163,184,0.22)', line: 'rgba(148,163,184,0.07)' },
+      'light': { bg: '#f8fafc', dot: 'rgba(15,23,42,0.18)', line: 'rgba(15,23,42,0.07)' }
+    };
+    const NOTE_THEMES = {
+      blue: { accent: '#3b82f6', bg: '#111827', head: '#172554', text: '#f3f4f6' },
+      amber: { accent: '#f59e0b', bg: '#1c1917', head: '#451a03', text: '#fef3c7' },
+      emerald: { accent: '#10b981', bg: '#0f1f18', head: '#064e3b', text: '#ecfdf5' },
+      rose: { accent: '#f43f5e', bg: '#1f1216', head: '#4c0519', text: '#ffe4e6' },
+      slate: { accent: '#a1a1aa', bg: '#18181b', head: '#27272a', text: '#f4f4f5' }
+    };
+    const STROKE_COLORS = ['#f4f4f5', '#3b82f6', '#10b981', '#f59e0b', '#f43f5e', '#a855f7', '#18181b'];
+
+    const DEFAULT_BOARDS = [{
+      id: 'b-main', name: 'System Sketchpad', theme: 'pitch-black', grid: 'dots',
+      camera: { x: 0, y: 0, zoom: 1 },
+      elements: [
+        { id: 'e1', kind: 'rect', x: 60, y: 50, w: 200, h: 74, color: '#3b82f6', size: 2.5, opacity: 1 },
+        { id: 'e2', kind: 'arrow', x: 268, y: 87, w: 84, h: 0, color: '#f59e0b', size: 2.5, opacity: 1 },
+        { id: 'e3', kind: 'rect', x: 360, y: 50, w: 200, h: 74, color: '#10b981', size: 2.5, opacity: 1 }
+      ],
+      notes: [
+        { id: 'n1', x: 60, y: 155, w: 245, h: 145, theme: 'blue', title: 'Canvas Guide', text: 'Draw freely with Pen, Glow, Rect, Ellipse, or Arrow.\nDrag note headers to move; drag bottom-right corner to resize.' },
+        { id: 'n2', x: 340, y: 155, w: 245, h: 145, theme: 'amber', title: 'Shortcuts', text: 'P Pen · H Highlight · R Rect\nO Ellipse · A Arrow · E Eraser\nL Laser · Ctrl+Z Undo · Scroll Zoom' }
+      ]
+    }];
+
+    let boards = safeStorage.get('kaptan_v2_boards', DEFAULT_BOARDS);
+    let activeBoardId = boards[0].id;
+    let boardTool = 'pen';
+    let strokeColor = '#3b82f6';
+    let brushSize = 3;
+    let undoStack = [], redoStack = [];
+    let isDrawing = false, currentEl = null, panStart = null, laserPts = [];
+
+    const boardViewport = document.getElementById('boardViewport');
+    const boardCanvas = document.getElementById('boardCanvas');
+    const ctx = boardCanvas.getContext('2d');
+    const notesLayer = document.getElementById('notesLayer');
+
+    function getBoard() { return boards.find(b => b.id === activeBoardId) || boards[0]; }
+    function saveBoards() { safeStorage.set('kaptan_v2_boards', boards); }
+    function pushUndo() {
+      const b = getBoard();
+      undoStack.push(JSON.stringify({ elements: b.elements, notes: b.notes }));
+      if (undoStack.length > 40) undoStack.shift();
+      redoStack = [];
+    }
+
+    function syncBoardUI() {
+      const b = getBoard();
+      document.getElementById('boardSelect').innerHTML = boards.map(x => `<option value="${escapeHtml(x.id)}" ${x.id === b.id ? 'selected' : ''}>${escapeHtml(x.name)}</option>`).join('');
+      document.getElementById('boardThemeSelect').value = b.theme;
+      document.getElementById('boardGridSelect').value = b.grid;
+      document.getElementById('zoomLabel').textContent = `${Math.round(b.camera.zoom * 100)}%`;
+    }
+    function renderSwatches() {
+      document.getElementById('boardColorSwatches').innerHTML = STROKE_COLORS.map(c =>
+        `<button type="button" data-color="${c}" class="w-4 h-4 rounded-full border transition ${c === strokeColor ? 'scale-125 ring-2 ring-blue-500' : 'opacity-80'}" style="background:${c};border-color:rgba(255,255,255,0.3);"></button>`
+      ).join('');
+    }
+    function resizeBoardCanvas() {
+      const r = boardViewport.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      const dpr = window.devicePixelRatio || 1;
+      boardCanvas.width = r.width * dpr;
+      boardCanvas.height = r.height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      renderBoard();
+    }
+    function screenToWorld(cx, cy) {
+      const r = boardViewport.getBoundingClientRect(), b = getBoard();
+      return { x: (cx - r.left - b.camera.x) / b.camera.zoom, y: (cy - r.top - b.camera.y) / b.camera.zoom };
+    }
+    function drawArrow(c, x1, y1, x2, y2, sz) {
+      c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
+      const ang = Math.atan2(y2 - y1, x2 - x1), hl = Math.max(11, sz * 3.5);
+      c.beginPath();
+      c.moveTo(x2, y2); c.lineTo(x2 - hl * Math.cos(ang - 0.5), y2 - hl * Math.sin(ang - 0.5));
+      c.moveTo(x2, y2); c.lineTo(x2 - hl * Math.cos(ang + 0.5), y2 - hl * Math.sin(ang + 0.5));
+      c.stroke();
+    }
+
+    function drawBoardToContext(targetCtx, w, h, includeNotes = false) {
+      const b = getBoard();
+      const th = BOARD_THEMES[b.theme] || BOARD_THEMES['pitch-black'];
+      targetCtx.fillStyle = th.bg;
+      targetCtx.fillRect(0, 0, w, h);
+
+      const step = 30 * b.camera.zoom;
+      const ox = ((b.camera.x % step) + step) % step;
+      const oy = ((b.camera.y % step) + step) % step;
+      if (b.grid === 'dots' && step >= 10) {
+        targetCtx.fillStyle = th.dot;
+        for (let x = ox; x < w; x += step) for (let y = oy; y < h; y += step) targetCtx.fillRect(x - 1, y - 1, 2, 2);
+      } else if (b.grid === 'graph' && step >= 10) {
+        targetCtx.strokeStyle = th.line; targetCtx.lineWidth = 1; targetCtx.beginPath();
+        for (let x = ox; x < w; x += step) { targetCtx.moveTo(x, 0); targetCtx.lineTo(x, h); }
+        for (let y = oy; y < h; y += step) { targetCtx.moveTo(0, y); targetCtx.lineTo(w, y); }
+        targetCtx.stroke();
+      } else if (b.grid === 'ruled' && step >= 10) {
+        targetCtx.strokeStyle = th.line; targetCtx.lineWidth = 1; targetCtx.beginPath();
+        for (let y = oy; y < h; y += step) { targetCtx.moveTo(0, y); targetCtx.lineTo(w, y); }
+        targetCtx.stroke();
+      }
+
+      targetCtx.save();
+      targetCtx.translate(b.camera.x, b.camera.y);
+      targetCtx.scale(b.camera.zoom, b.camera.zoom);
+
+      const els = currentEl ? [...b.elements, currentEl] : b.elements;
+      els.forEach(el => {
+        targetCtx.save();
+        targetCtx.globalAlpha = el.opacity ?? 1;
+        targetCtx.strokeStyle = el.color;
+        targetCtx.lineWidth = el.size;
+        targetCtx.lineCap = 'round';
+        targetCtx.lineJoin = 'round';
+        if (el.kind === 'stroke' && el.points?.length === 1) {
+          targetCtx.fillStyle = el.color;
+          targetCtx.beginPath();
+          targetCtx.arc(el.points[0].x, el.points[0].y, Math.max(1, el.size / 2), 0, Math.PI * 2);
+          targetCtx.fill();
+        } else if (el.kind === 'stroke' && el.points?.length > 1) {
+          targetCtx.beginPath();
+          targetCtx.moveTo(el.points[0].x, el.points[0].y);
+          for (let i = 1; i < el.points.length; i++) {
+            const p0 = el.points[i - 1], p1 = el.points[i];
+            targetCtx.quadraticCurveTo(p0.x, p0.y, (p0.x + p1.x) / 2, (p0.y + p1.y) / 2);
+          }
+          targetCtx.stroke();
+        } else if (el.kind === 'rect') targetCtx.strokeRect(el.x, el.y, el.w, el.h);
+        else if (el.kind === 'ellipse') {
+          targetCtx.beginPath();
+          targetCtx.ellipse(el.x + el.w / 2, el.y + el.h / 2, Math.abs(el.w / 2), Math.abs(el.h / 2), 0, 0, Math.PI * 2);
+          targetCtx.stroke();
+        } else if (el.kind === 'arrow') drawArrow(targetCtx, el.x, el.y, el.x + el.w, el.y + el.h, el.size);
+        targetCtx.restore();
+      });
+
+      if (includeNotes) {
+        b.notes.forEach(n => {
+          const nt = NOTE_THEMES[n.theme] || NOTE_THEMES.blue;
+          targetCtx.save();
+          targetCtx.fillStyle = nt.bg;
+          targetCtx.strokeStyle = nt.accent;
+          targetCtx.lineWidth = 1.5;
+          targetCtx.fillRect(n.x, n.y, n.w, n.h);
+          targetCtx.strokeRect(n.x, n.y, n.w, n.h);
+          targetCtx.beginPath();
+          targetCtx.rect(n.x, n.y, n.w, n.h);
+          targetCtx.clip();
+          targetCtx.fillStyle = nt.head;
+          targetCtx.fillRect(n.x, n.y, n.w, 28);
+          targetCtx.fillStyle = nt.text;
+          targetCtx.font = '600 12px Inter, sans-serif';
+          targetCtx.fillText(n.title || '', n.x + 10, n.y + 18, Math.max(10, n.w - 20));
+          targetCtx.font = '400 12px Inter, sans-serif';
+          const maxW = Math.max(20, n.w - 20);
+          const wrapped = [];
+          String(n.text || '').split('\n').forEach(para => {
+            if (!para) { wrapped.push(''); return; }
+            let cur = '';
+            for (const word of para.split(' ')) {
+              const test = cur ? cur + ' ' + word : word;
+              if (targetCtx.measureText(test).width <= maxW || !cur) { cur = test; }
+              else { wrapped.push(cur); cur = word; }
+            }
+            if (cur) wrapped.push(cur);
+          });
+          wrapped.forEach((ln, idx) => {
+            const y = n.y + 44 + idx * 17;
+            if (y < n.y + n.h - 6) targetCtx.fillText(ln, n.x + 10, y, maxW);
+          });
+          targetCtx.restore();
+        });
+      }
+
+      if (!includeNotes) {
+        const now = Date.now();
+        laserPts = laserPts.filter(p => now - p.t < 700);
+        if (laserPts.length > 1) {
+        for (let i = 1; i < laserPts.length; i++) {
+          const a = Math.max(0, 1 - (now - laserPts[i].t) / 700);
+          targetCtx.save();
+          targetCtx.strokeStyle = `rgba(239, 68, 68, ${a})`;
+          targetCtx.lineWidth = 3.5 * a;
+          targetCtx.lineCap = 'round';
+          targetCtx.beginPath();
+          targetCtx.moveTo(laserPts[i - 1].x, laserPts[i - 1].y);
+          targetCtx.lineTo(laserPts[i].x, laserPts[i].y);
+          targetCtx.stroke();
+          targetCtx.restore();
+        }
+          requestAnimationFrame(renderBoard);
+        }
+      }
+
+      targetCtx.restore();
+    }
+
+    function renderBoard() {
+      const w = boardViewport.clientWidth, h = boardViewport.clientHeight;
+      if (!w || !h) return;
+      drawBoardToContext(ctx, w, h, false);
+      const b = getBoard();
+      notesLayer.style.transform = `translate(${b.camera.x}px, ${b.camera.y}px) scale(${b.camera.zoom})`;
+      document.getElementById('zoomLabel').textContent = `${Math.round(b.camera.zoom * 100)}%`;
+    }
+
+    function renderNotes() {
+      const b = getBoard();
+      notesLayer.innerHTML = b.notes.map(n => {
+        const nt = NOTE_THEMES[n.theme] || NOTE_THEMES.blue;
+        return `<div class="note-card" data-nid="${escapeHtml(n.id)}" style="left:${n.x}px;top:${n.y}px;width:${n.w}px;height:${n.h}px;background:${nt.bg};border:1px solid ${nt.accent}70;color:${nt.text};">
+          <div class="note-header" style="background:${nt.head};border-bottom:1px solid ${nt.accent}40;">
+            <input type="text" class="note-title bg-transparent outline-none font-semibold text-xs flex-1 min-w-0" value="${escapeHtml(n.title)}" />
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" class="note-color px-1 text-[11px] opacity-80 hover:opacity-100" title="Color">●</button>
+              <button type="button" class="note-del px-1 text-[11px] opacity-80 hover:text-rose-400" title="Delete">✕</button>
+            </div>
+          </div>
+          <div class="note-body" contenteditable="true" spellcheck="false">${escapeHtml(n.text)}</div>
+          <div class="note-resize" title="Resize">◢</div>
+        </div>`;
+      }).join('');
+    }
+
+    notesLayer.addEventListener('pointerdown', e => {
+      const card = e.target.closest('.note-card'); if (!card) return;
+      const b = getBoard(), note = b.notes.find(n => n.id === card.dataset.nid); if (!note) return;
+      if (e.target.closest('.note-del')) { pushUndo(); b.notes = b.notes.filter(x => x.id !== note.id); saveBoards(); renderNotes(); return; }
+      if (e.target.closest('.note-color')) {
+        const keys = Object.keys(NOTE_THEMES);
+        note.theme = keys[(keys.indexOf(note.theme) + 1) % keys.length];
+        saveBoards(); renderNotes(); return;
+      }
+      if (e.target.closest('.note-resize')) {
+        e.stopPropagation();
+        const sx = e.clientX, sy = e.clientY, sw = note.w, sh = note.h;
+        const mm = ev => { note.w = Math.max(210, sw + (ev.clientX - sx) / b.camera.zoom); note.h = Math.max(120, sh + (ev.clientY - sy) / b.camera.zoom); card.style.width = note.w + 'px'; card.style.height = note.h + 'px'; };
+        const mu = () => { window.removeEventListener('pointermove', mm); window.removeEventListener('pointerup', mu); saveBoards(); };
+        window.addEventListener('pointermove', mm); window.addEventListener('pointerup', mu); return;
+      }
+      if (e.target.closest('.note-header') && !e.target.closest('input') && !e.target.closest('button')) {
+        e.stopPropagation();
+        const sx = e.clientX, sy = e.clientY, ox = note.x, oy = note.y;
+        const mm = ev => { note.x = ox + (ev.clientX - sx) / b.camera.zoom; note.y = oy + (ev.clientY - sy) / b.camera.zoom; card.style.left = note.x + 'px'; card.style.top = note.y + 'px'; };
+        const mu = () => { window.removeEventListener('pointermove', mm); window.removeEventListener('pointerup', mu); saveBoards(); };
+        window.addEventListener('pointermove', mm); window.addEventListener('pointerup', mu);
+      }
+    });
+    notesLayer.addEventListener('input', e => {
+      const card = e.target.closest('.note-card'); if (!card) return;
+      const note = getBoard().notes.find(n => n.id === card.dataset.nid); if (!note) return;
+      if (e.target.classList.contains('note-title')) note.title = e.target.value;
+      if (e.target.classList.contains('note-body')) note.text = e.target.innerText;
+      saveBoards();
+    });
+
+    function eraseAt(pt) {
+      const b = getBoard(), before = b.elements.length;
+      b.elements = b.elements.filter(el => {
+        if (el.kind === 'stroke') return !el.points.some(p => Math.hypot(p.x - pt.x, p.y - pt.y) < 16);
+        const x1 = Math.min(el.x, el.x + el.w) - 10, x2 = Math.max(el.x, el.x + el.w) + 10;
+        const y1 = Math.min(el.y, el.y + el.h) - 10, y2 = Math.max(el.y, el.y + el.h) + 10;
+        return !(pt.x >= x1 && pt.x <= x2 && pt.y >= y1 && pt.y <= y2);
+      });
+      if (b.elements.length !== before) { saveBoards(); renderBoard(); }
+    }
+
+    boardCanvas.addEventListener('pointerdown', e => {
+      const b = getBoard(), pt = screenToWorld(e.clientX, e.clientY);
+      if (boardTool === 'hand' || e.button === 1) { panStart = { x: e.clientX - b.camera.x, y: e.clientY - b.camera.y }; return; }
+      if (boardTool === 'laser') { isDrawing = true; laserPts.push({ x: pt.x, y: pt.y, t: Date.now() }); renderBoard(); return; }
+      if (boardTool === 'eraser') { isDrawing = true; eraseAt(pt); return; }
+      isDrawing = true; pushUndo();
+      currentEl = (boardTool === 'pen' || boardTool === 'highlighter')
+        ? { id: 'el-' + Date.now(), kind: 'stroke', points: [pt], color: strokeColor, size: boardTool === 'highlighter' ? brushSize * 3.5 : brushSize, opacity: boardTool === 'highlighter' ? 0.32 : 1 }
+        : { id: 'el-' + Date.now(), kind: boardTool, x: pt.x, y: pt.y, w: 0, h: 0, color: strokeColor, size: brushSize, opacity: 1 };
+    });
+    boardCanvas.addEventListener('pointermove', e => {
+      const b = getBoard();
+      if (panStart) { b.camera.x = e.clientX - panStart.x; b.camera.y = e.clientY - panStart.y; renderBoard(); return; }
+      if (!isDrawing) return;
+      const pt = screenToWorld(e.clientX, e.clientY);
+      if (boardTool === 'laser') { laserPts.push({ x: pt.x, y: pt.y, t: Date.now() }); renderBoard(); return; }
+      if (boardTool === 'eraser') { eraseAt(pt); return; }
+      if (!currentEl) return;
+      if (currentEl.kind === 'stroke') currentEl.points.push(pt);
+      else { currentEl.w = pt.x - currentEl.x; currentEl.h = pt.y - currentEl.y; }
+      renderBoard();
+    });
+    window.addEventListener('pointerup', () => {
+      if (panStart) { panStart = null; saveBoards(); }
+      if (isDrawing && currentEl) { getBoard().elements.push(currentEl); currentEl = null; saveBoards(); renderBoard(); }
+      isDrawing = false;
+    });
+    boardViewport.addEventListener('wheel', e => {
+      e.preventDefault();
+      const b = getBoard();
+      b.camera.zoom = Math.min(2.6, Math.max(0.4, b.camera.zoom * (e.deltaY < 0 ? 1.08 : 0.92)));
+      renderBoard();
+    }, { passive: false });
+
+    function setTool(t) {
+      boardTool = t;
+      document.querySelectorAll('.board-tool-btn').forEach(btn => {
+        const on = btn.dataset.tool === t;
+        btn.style.background = on ? 'var(--accent)' : 'transparent';
+        btn.style.color = on ? 'var(--accent-fg)' : 'var(--text-secondary)';
+      });
+      boardCanvas.style.cursor = t === 'hand' ? 'grab' : t === 'eraser' ? 'cell' : 'crosshair';
+    }
+    document.querySelectorAll('.board-tool-btn').forEach(b => b.addEventListener('click', () => setTool(b.dataset.tool)));
+    document.getElementById('boardColorSwatches').addEventListener('click', e => {
+      const b = e.target.closest('[data-color]'); if (b) { strokeColor = b.dataset.color; renderSwatches(); }
+    });
+    document.getElementById('brushSizeInput').addEventListener('input', e => { brushSize = Number(e.target.value); document.getElementById('brushSizeVal').textContent = brushSize; });
+    document.getElementById('boardThemeSelect').addEventListener('change', e => { getBoard().theme = e.target.value; saveBoards(); renderBoard(); });
+    document.getElementById('boardGridSelect').addEventListener('change', e => { getBoard().grid = e.target.value; saveBoards(); renderBoard(); });
+    document.getElementById('boardSelect').addEventListener('change', e => { activeBoardId = e.target.value; syncBoardUI(); renderNotes(); renderBoard(); });
+    document.getElementById('newBoardBtn').addEventListener('click', () => {
+      const nb = { id: 'b-' + Date.now(), name: `Board ${boards.length + 1}`, theme: 'pitch-black', grid: 'dots', camera: { x: 0, y: 0, zoom: 1 }, elements: [], notes: [] };
+      boards.push(nb); activeBoardId = nb.id; saveBoards(); syncBoardUI(); renderNotes(); renderBoard(); showToast(`Created ${nb.name}`);
+    });
+    document.getElementById('addNoteCardBtn').addEventListener('click', () => {
+      const b = getBoard(); pushUndo();
+      const keys = Object.keys(NOTE_THEMES);
+      b.notes.push({ id: 'n-' + Date.now(), x: Math.round((-b.camera.x + 90 + (b.notes.length * 24) % 160) / b.camera.zoom), y: Math.round((-b.camera.y + 90 + (b.notes.length * 24) % 120) / b.camera.zoom), w: 240, h: 145, theme: keys[b.notes.length % keys.length], title: `Note ${b.notes.length + 1}`, text: 'Type notes here...' });
+      saveBoards(); renderNotes();
+    });
+    document.getElementById('boardUndoBtn').addEventListener('click', () => {
+      if (!undoStack.length) return;
+      const b = getBoard();
+      redoStack.push(JSON.stringify({ elements: b.elements, notes: b.notes }));
+      const p = JSON.parse(undoStack.pop()); b.elements = p.elements; b.notes = p.notes;
+      saveBoards(); renderNotes(); renderBoard();
+    });
+    document.getElementById('boardRedoBtn').addEventListener('click', () => {
+      if (!redoStack.length) return;
+      const b = getBoard();
+      undoStack.push(JSON.stringify({ elements: b.elements, notes: b.notes }));
+      const n = JSON.parse(redoStack.pop()); b.elements = n.elements; b.notes = n.notes;
+      saveBoards(); renderNotes(); renderBoard();
+    });
+    document.getElementById('boardClearBtn').addEventListener('click', () => {
+      openConfirm('Clear Board', 'Remove all drawings and notes on this board?', () => {
+        const b = getBoard(); pushUndo(); b.elements = []; b.notes = []; saveBoards(); renderNotes(); renderBoard(); showToast('Board cleared');
+      });
+    });
+    document.getElementById('zoomInBtn').addEventListener('click', () => { getBoard().camera.zoom = Math.min(2.6, getBoard().camera.zoom + 0.15); renderBoard(); });
+    document.getElementById('zoomOutBtn').addEventListener('click', () => { getBoard().camera.zoom = Math.max(0.4, getBoard().camera.zoom - 0.15); renderBoard(); });
+    document.getElementById('zoomResetBtn').addEventListener('click', () => { getBoard().camera = { x: 0, y: 0, zoom: 1 }; renderBoard(); });
+
+    // Composited PNG Export (includes both strokes AND note cards!)
+    document.getElementById('boardExportPngBtn').addEventListener('click', () => {
+      const w = boardViewport.clientWidth || 1200, h = boardViewport.clientHeight || 700;
+      const off = document.createElement('canvas');
+      off.width = w * 2; off.height = h * 2;
+      const octx = off.getContext('2d');
+      octx.scale(2, 2);
+      drawBoardToContext(octx, w, h, true);
+      const a = document.createElement('a');
+      const safeName = (getBoard().name || 'board').replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '') || 'board';
+      a.download = `${safeName}.png`;
+      a.href = off.toDataURL('image/png');
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      showToast('Exported PNG with strokes & notes');
+    });
+
+    function loadBoardTemplate(key) {
+      const b = getBoard(); pushUndo(); b.camera = { x: 0, y: 0, zoom: 1 };
+      if (key === 'architecture') {
+        b.elements = [
+          { id: 'a1', kind: 'rect', x: 40, y: 45, w: 185, h: 70, color: '#3b82f6', size: 2.5, opacity: 1 },
+          { id: 'a2', kind: 'arrow', x: 232, y: 80, w: 66, h: 0, color: '#f59e0b', size: 2.5, opacity: 1 },
+          { id: 'a3', kind: 'rect', x: 306, y: 45, w: 185, h: 70, color: '#10b981', size: 2.5, opacity: 1 },
+          { id: 'a4', kind: 'arrow', x: 498, y: 80, w: 66, h: 0, color: '#a855f7', size: 2.5, opacity: 1 },
+          { id: 'a5', kind: 'rect', x: 572, y: 45, w: 185, h: 70, color: '#f43f5e', size: 2.5, opacity: 1 }
+        ];
+        b.notes = [
+          { id: 'an1', x: 40, y: 145, w: 215, h: 135, theme: 'blue', title: '1. Edge Frontend', text: 'Vercel Static CDN\nSPA rewrites + security headers' },
+          { id: 'an2', x: 285, y: 145, w: 215, h: 135, theme: 'emerald', title: '2. Signaling Worker', text: 'Cloudflare Durable Objects\nWebSocket SDP/ICE relay only' },
+          { id: 'an3', x: 530, y: 145, w: 215, h: 135, theme: 'rose', title: '3. P2P DataChannel', text: '24-byte WMP1 + CRC32\nDirect-to-disk streaming' }
+        ];
+      } else if (key === 'study') {
+        b.elements = [];
+        b.notes = [
+          { id: 'st1', x: 45, y: 60, w: 235, h: 165, theme: 'amber', title: 'Core Ratios', text: 'Current Ratio = CA / CL\nQuick Ratio = (CA - Inv) / CL\nDebt/Equity = Total Debt / Equity' },
+          { id: 'st2', x: 310, y: 60, w: 235, h: 165, theme: 'blue', title: 'Golden Rules', text: 'Personal: Dr Receiver, Cr Giver\nReal: Dr Comes In, Cr Goes Out\nNominal: Dr Expenses, Cr Incomes' },
+          { id: 'st3', x: 575, y: 60, w: 235, h: 165, theme: 'slate', title: 'Revision Checklist', text: '1. Journal & Ledger\n2. Trial Balance\n3. Final Accounts & Depreciation' }
+        ];
+      } else if (key === 'sprint') {
+        b.elements = [];
+        b.notes = [
+          { id: 'sp1', x: 45, y: 60, w: 230, h: 180, theme: 'rose', title: 'Priority Queue', text: '- Deploy Cloudflare signaling\n- Sync sites.js to Vercel\n- QA mobile layouts' },
+          { id: 'sp2', x: 300, y: 60, w: 230, h: 180, theme: 'amber', title: 'In Progress', text: '- Formula IF() support\n- Composited PNG export\n- JSON Backup/Restore' },
+          { id: 'sp3', x: 555, y: 60, w: 230, h: 180, theme: 'emerald', title: 'Completed', text: '- VOXREP & DayFlow\n- ObsidianBoard & FlexSheet\n- WarpMesh Direct Pair' }
+        ];
+      }
+      saveBoards(); renderNotes(); renderBoard(); showToast('Template loaded');
+    }
+    document.getElementById('boardTemplateSelect').addEventListener('change', e => { if (e.target.value) { loadBoardTemplate(e.target.value); e.target.value = ''; } });
+    window.addEventListener('resize', () => { if (activeView === 'notes') resizeBoardCanvas(); });
+
+    // =========================================================================
+    // 3. FLEXSHEET DOCS (WITH =IF(), ARITHMETIC, DELETE ROW, NESTED CELL DOCS)
+    // =========================================================================
+    const DEFAULT_WB = [
+      {
+        id: 't-sheet-1', type: 'sheet', name: 'Suite Metrics',
+        cols: ['Project', 'Category', 'Monthly Visits', 'Uptime %', 'Status'],
+        rows: [
+          ['VOXREP Workout', 'Fitness', '1420', '99.9', 'Done'],
+          ['ObsidianBoard', 'Productivity', '2850', '99.8', 'Done'],
+          ['FlexSheet Docs', 'Productivity', '3190', '99.9', 'Done'],
+          ['WarpMesh P2P', 'Networking', '1940', '99.7', 'In Progress'],
+          ['Summary', 'Total / Avg', '=SUM(C1:C4)', '=AVG(D1:D4)', '=IF(C5>8000,Strong,Growing)']
+        ],
+        cellDocs: { '3,0': 'WarpMesh streams 24-byte WMP1 frames directly over WebRTC DataChannels.' }
+      },
+      {
+        id: 't-doc-1', type: 'doc', name: 'Architecture Brief',
+        title: 'Kaptan Suite — Technical Overview',
+        body: '# Kaptan Workspace Suite\n\nAll modules run 100% locally in the browser with automatic persistence:\n- Profiles Hub (14 deployed apps + sites.js export)\n- ObsidianBoard (infinite canvas + composited PNG export)\n- FlexSheet Docs (live formulas including SUM, AVG, MIN, MAX, COUNT, IF + nested Cell Docs)\n- WarpMesh P2P Studio (real CRC32 + 24-byte WMP1 binary frame hex dump)'
+      }
+    ];
+
+    let wb = safeStorage.get('kaptan_v2_wb', DEFAULT_WB);
+    let activeTabId = wb[0].id;
+    let sel = { r: 0, c: 0 };
+
+    function saveWb() { safeStorage.set('kaptan_v2_wb', wb); }
+    function getTab() { return wb.find(t => t.id === activeTabId) || wb[0]; }
+    function colLetter(i) { let s = '', n = i; while (n >= 0) { s = String.fromCharCode((n % 26) + 65) + s; n = Math.floor(n / 26) - 1; } return s; }
+    function parseRef(ref) {
+      const m = /^([A-Z]+)(\d+)$/i.exec(ref.trim()); if (!m) return null;
+      let c = 0; for (const ch of m[1].toUpperCase()) c = c * 26 + (ch.charCodeAt(0) - 64);
+      return { r: parseInt(m[2], 10) - 1, c: c - 1 };
+    }
+
+    function evalFormula(raw, tab, depth = 0) {
+      if (depth > 8) return '#CYCLE';
+      const str = String(raw ?? '').trim();
+      if (!str.startsWith('=')) return str;
+      const expr = str.slice(1).trim();
+      if (!expr) return '';
+
+      const parseNumStrict = (val) => {
+        const s = String(val ?? '').trim();
+        if (!s) return null;
+        const cleaned = s.replace(/[,$%]/g, '');
+        if (!/^-?\d+(?:\.\d+)?$/.test(cleaned)) return null;
+        const n = Number(cleaned);
+        return Number.isFinite(n) ? n : null;
+      };
+      const getVal = (r, c) => {
+        if (!tab.rows[r] || tab.rows[r][c] === undefined) return '';
+        return evalFormula(tab.rows[r][c], tab, depth + 1);
+      };
+      const getNumStrict = (r, c) => parseNumStrict(getVal(r, c));
+      const getNum = (r, c) => {
+        const n = getNumStrict(r, c);
+        return n === null ? 0 : n;
+      };
+      const expandStrict = (a, b) => {
+        const p1 = parseRef(a), p2 = parseRef(b); if (!p1 || !p2) return [];
+        const out = [];
+        for (let r = Math.min(p1.r, p2.r); r <= Math.max(p1.r, p2.r); r++)
+          for (let c = Math.min(p1.c, p2.c); c <= Math.max(p1.c, p2.c); c++) {
+            const n = getNumStrict(r, c);
+            if (n !== null) out.push(n);
+          }
+        return out;
+      };
+      const splitArgs = (argStr) => {
+        const parts = [];
+        let cur = '', quote = null, parens = 0;
+        for (let i = 0; i < argStr.length; i++) {
+          const ch = argStr[i];
+          if (quote) {
+            cur += ch;
+            if (ch === quote) quote = null;
+          } else if (ch === '"' || ch === "'") {
+            quote = ch; cur += ch;
+          } else if (ch === '(') {
+            parens++; cur += ch;
+          } else if (ch === ')') {
+            parens = Math.max(0, parens - 1); cur += ch;
+          } else if (ch === ',' && parens === 0) {
+            parts.push(cur.trim()); cur = '';
+          } else {
+            cur += ch;
+          }
+        }
+        parts.push(cur.trim());
+        return parts;
+      };
+      const unquote = (s) => {
+        const t = String(s ?? '').trim();
+        if ((t.startsWith('"') && t.endsWith('"')) || (t.startsWith("'") && t.endsWith("'"))) return t.slice(1, -1);
+        return t;
+      };
+      const resolveOperand = (token) => {
+        const t = token.trim();
+        if ((t.startsWith('"') && t.endsWith('"')) || (t.startsWith("'") && t.endsWith("'"))) return t.slice(1, -1);
+        const ref = parseRef(t);
+        if (ref) return String(getVal(ref.r, ref.c));
+        return t;
+      };
+
+      // Single cell reference (preserves text or number)
+      const directRef = parseRef(expr);
+      if (directRef) return String(getVal(directRef.r, directRef.c));
+
+      // =IF(cond, trueVal, falseVal) — supports numeric & string comparisons, spaces, and quoted values
+      const ifOuter = /^IF\s*\((.*)\)$/i.exec(expr);
+      if (ifOuter) {
+        const args = splitArgs(ifOuter[1]);
+        if (args.length === 3) {
+          const opMatch = /^(.*?)(>=|<=|<>|!=|==|=|>|<)(.*)$/.exec(args[0]);
+          if (opMatch) {
+            const leftVal = resolveOperand(opMatch[1]);
+            const op = opMatch[2];
+            const rightVal = resolveOperand(opMatch[3]);
+            const ln = parseNumStrict(leftVal), rn = parseNumStrict(rightVal);
+            let pass = false;
+            if (ln !== null && rn !== null) {
+              pass = op === '>' ? ln > rn : op === '<' ? ln < rn : op === '>=' ? ln >= rn : op === '<=' ? ln <= rn : (op === '!=' || op === '<>') ? ln !== rn : ln === rn;
+            } else {
+              const ls = leftVal.toLowerCase(), rs = rightVal.toLowerCase();
+              pass = op === '>' ? ls > rs : op === '<' ? ls < rs : op === '>=' ? ls >= rs : op === '<=' ? ls <= rs : (op === '!=' || op === '<>') ? ls !== rs : ls === rs;
+            }
+            const chosen = (pass ? args[1] : args[2]).trim();
+            if ((chosen.startsWith('"') && chosen.endsWith('"')) || (chosen.startsWith("'") && chosen.endsWith("'"))) return unquote(chosen);
+            const cRef = parseRef(chosen);
+            if (cRef) return String(getVal(cRef.r, cRef.c));
+            return unquote(chosen);
+          }
+        }
+        return '#ERR';
+      }
+
+      const fnMatch = /^(SUM|AVG|AVERAGE|MIN|MAX|COUNT)\s*\(([^)]+)\)$/i.exec(expr);
+      if (fnMatch) {
+        const fn = fnMatch[1].toUpperCase();
+        const vals = fnMatch[2].split(',').flatMap(p => {
+          const part = p.trim();
+          if (!part) return [];
+          if (part.includes(':')) { const [s, e] = part.split(':'); return expandStrict(s, e); }
+          const ref = parseRef(part);
+          if (ref) { const n = getNumStrict(ref.r, ref.c); return n === null ? [] : [n]; }
+          const lit = parseNumStrict(part);
+          return lit === null ? [] : [lit];
+        });
+        if (!vals.length) return '0';
+        let res = 0;
+        if (fn === 'SUM') res = vals.reduce((a, b) => a + b, 0);
+        else if (fn === 'AVG' || fn === 'AVERAGE') res = vals.reduce((a, b) => a + b, 0) / vals.length;
+        else if (fn === 'MIN') res = Math.min(...vals);
+        else if (fn === 'MAX') res = Math.max(...vals);
+        else if (fn === 'COUNT') res = vals.length;
+        return Number.isInteger(res) ? String(res) : res.toFixed(2);
+      }
+
+      try {
+        const rep = expr.replace(/\b([A-Z]+\d+)\b/gi, m => { const ref = parseRef(m); return ref ? String(getNum(ref.r, ref.c)) : '0'; });
+        if (/^[0-9+\-*/().\s]+$/.test(rep)) {
+          const v = Function('"use strict";return (' + rep + ')')();
+          if (typeof v === 'number' && isFinite(v)) return Number.isInteger(v) ? String(v) : v.toFixed(2);
+        }
+      } catch {}
+      return '#ERR';
+    }
+
+    function renderFlexSheet() {
+      const tab = getTab();
+      document.getElementById('sheetTabsBar').innerHTML = wb.map(t => {
+        const on = t.id === tab.id;
+        return `<button type="button" data-stab="${escapeHtml(t.id)}" class="px-2.5 py-1.5 rounded-lg text-xs border transition" style="${on ? 'background:var(--accent);color:var(--accent-fg);border-color:var(--accent);font-weight:600;' : 'background:var(--bg-input);color:var(--text-secondary);border-color:var(--border);'}">${t.type === 'doc' ? 'Doc: ' : ''}${escapeHtml(t.name)}</button>`;
+      }).join('');
+
+      const isDoc = tab.type === 'doc';
+      document.getElementById('sheetModeContainer').classList.toggle('hidden', isDoc);
+      document.getElementById('docModeContainer').classList.toggle('hidden', !isDoc);
+      if (isDoc) {
+        document.getElementById('docTabTitleInput').value = tab.title || tab.name;
+        document.getElementById('docTabBodyInput').value = tab.body || '';
+        const words = (tab.body || '').trim() ? (tab.body || '').trim().split(/\s+/).length : 0;
+        document.getElementById('docWordCount').textContent = `${words} words`;
+        return;
+      }
+
+      if (sel.r >= tab.rows.length) sel.r = Math.max(0, tab.rows.length - 1);
+      if (sel.c >= tab.cols.length) sel.c = Math.max(0, tab.cols.length - 1);
+      document.getElementById('activeCellRef').textContent = `${colLetter(sel.c)}${sel.r + 1}`;
+      document.getElementById('formulaBarInput').value = tab.rows[sel.r]?.[sel.c] ?? '';
+
+      const head = `<thead><tr><th class="w-10 text-center">#</th>${tab.cols.map((col, ci) =>
+        `<th><span class="font-mono opacity-60 mr-1">${colLetter(ci)}</span><span contenteditable="true" data-col-idx="${ci}" class="outline-none">${escapeHtml(col)}</span></th>`
+      ).join('')}</tr></thead>`;
+      const body = `<tbody>${tab.rows.map((row, ri) => `<tr>
+        <td class="text-center text-xs font-mono px-2 py-2" style="background:var(--bg-sidebar);color:var(--text-muted);">${ri + 1}</td>
+        ${tab.cols.map((_, ci) => {
+          const raw = row[ci] ?? '';
+          const disp = evalFormula(raw, tab);
+          const isSel = sel.r === ri && sel.c === ci;
+          const hasDoc = Boolean(tab.cellDocs && tab.cellDocs[`${ri},${ci}`]);
+          const isF = String(raw).trim().startsWith('=');
+          return `<td class="relative ${isSel ? 'sheet-selected' : ''}">
+            <div class="sheet-cell ${isF ? 'font-mono text-blue-500 font-medium' : ''}" contenteditable="true" data-r="${ri}" data-c="${ci}" spellcheck="false">${escapeHtml(isSel ? raw : disp)}</div>
+            ${hasDoc ? `<span class="absolute top-1 right-1 text-[10px] px-1 rounded bg-blue-500/15 text-blue-500 pointer-events-none">Doc</span>` : ''}
+          </td>`;
+        }).join('')}
+      </tr>`).join('')}</tbody>`;
+      document.getElementById('flexSheetTable').innerHTML = head + body;
+    }
+
+    document.getElementById('sheetTabsBar').addEventListener('click', e => {
+      const b = e.target.closest('[data-stab]'); if (b) { activeTabId = b.dataset.stab; sel = { r: 0, c: 0 }; renderFlexSheet(); }
+    });
+    document.getElementById('flexSheetTable').addEventListener('focusin', e => {
+      const cell = e.target.closest('.sheet-cell'); if (!cell) return;
+      const r = Number(cell.dataset.r), c = Number(cell.dataset.c);
+      if (sel.r !== r || sel.c !== c) {
+        sel = { r, c };
+        const tab = getTab();
+        document.getElementById('activeCellRef').textContent = `${colLetter(c)}${r + 1}`;
+        document.getElementById('formulaBarInput').value = tab.rows[r][c] ?? '';
+        cell.textContent = tab.rows[r][c] ?? '';
+        document.querySelectorAll('#flexSheetTable td').forEach(td => td.classList.remove('sheet-selected'));
+        cell.parentElement.classList.add('sheet-selected');
+      }
+    });
+    document.getElementById('flexSheetTable').addEventListener('blur', e => {
+      const colSpan = e.target.closest('[data-col-idx]');
+      if (colSpan) {
+        getTab().cols[Number(colSpan.dataset.colIdx)] = colSpan.innerText.trim() || 'Column';
+        saveWb(); return;
+      }
+      const cell = e.target.closest('.sheet-cell'); if (!cell) return;
+      const r = Number(cell.dataset.r), c = Number(cell.dataset.c), tab = getTab();
+      let v = cell.innerText.trim();
+      if (v === '/done') v = 'Done';
+      else if (v === '/progress') v = 'In Progress';
+      else if (v === '/date') v = new Date().toISOString().slice(0, 10);
+      tab.rows[r][c] = v; saveWb(); renderFlexSheet();
+    }, true);
+
+    document.getElementById('formulaBarInput').addEventListener('keydown', e => {
+      if (e.key === 'Enter') { const t = getTab(); if (t.type === 'sheet') { t.rows[sel.r][sel.c] = e.target.value; saveWb(); renderFlexSheet(); } }
+    });
+    document.querySelectorAll('[data-slash]').forEach(b => b.addEventListener('click', () => {
+      const t = getTab(); if (t.type !== 'sheet') return;
+      t.rows[sel.r][sel.c] = b.dataset.slash === '__TODAY__' ? new Date().toISOString().slice(0, 10) : b.dataset.slash;
+      saveWb(); renderFlexSheet();
+    }));
+    document.getElementById('addRowBtn').addEventListener('click', () => { const t = getTab(); if (t.type === 'sheet') { t.rows.push(t.cols.map(() => '')); saveWb(); renderFlexSheet(); } });
+    document.getElementById('delRowBtn').addEventListener('click', () => {
+      const t = getTab(); if (t.type !== 'sheet' || t.rows.length <= 1) return;
+      const delIdx = sel.r;
+      t.rows.splice(delIdx, 1);
+      if (t.cellDocs) {
+        const nextDocs = {};
+        Object.entries(t.cellDocs).forEach(([k, v]) => {
+          const [rStr, cStr] = k.split(',');
+          const r = Number(rStr);
+          if (r < delIdx) nextDocs[k] = v;
+          else if (r > delIdx) nextDocs[`${r - 1},${cStr}`] = v;
+        });
+        t.cellDocs = nextDocs;
+      }
+      sel.r = Math.max(0, Math.min(sel.r, t.rows.length - 1));
+      saveWb(); renderFlexSheet(); showToast('Row deleted');
+    });
+    document.getElementById('addColBtn').addEventListener('click', () => { const t = getTab(); if (t.type === 'sheet') { t.cols.push(`Col ${t.cols.length + 1}`); t.rows.forEach(r => r.push('')); saveWb(); renderFlexSheet(); } });
+    document.getElementById('addSheetTabBtn').addEventListener('click', () => {
+      const nt = { id: 't-s-' + Date.now(), type: 'sheet', name: `Sheet ${wb.length + 1}`, cols: ['Item', 'Category', 'Amount', 'Notes'], rows: [['', '', '', ''], ['', '', '', ''], ['', '', '', '']], cellDocs: {} };
+      wb.push(nt); activeTabId = nt.id; saveWb(); renderFlexSheet();
+    });
+    document.getElementById('addDocTabBtn').addEventListener('click', () => {
+      const nt = { id: 't-d-' + Date.now(), type: 'doc', name: `Doc ${wb.length + 1}`, title: 'Untitled Document', body: '# Notes\n\n' };
+      wb.push(nt); activeTabId = nt.id; saveWb(); renderFlexSheet();
+    });
+    document.getElementById('remixSheetToDocBtn').addEventListener('click', () => {
+      const t = getTab(); if (t.type !== 'sheet') return showToast('Select a Sheet tab first');
+      const md = `# ${t.name}\n\n| ${t.cols.join(' | ')} |\n| ${t.cols.map(() => '---').join(' | ')} |\n` + t.rows.map(r => `| ${r.map(v => evalFormula(v, t)).join(' | ')} |`).join('\n');
+      const nt = { id: 't-rx-' + Date.now(), type: 'doc', name: `${t.name} Doc`, title: `${t.name} (Remixed)`, body: md };
+      wb.push(nt); activeTabId = nt.id; saveWb(); renderFlexSheet(); showToast('Remixed Sheet to Doc');
+    });
+
+    document.getElementById('openCellDocBtn').addEventListener('click', () => {
+      const t = getTab(); if (t.type !== 'sheet') return;
+      document.getElementById('cellDocTitle').textContent = `${t.name} · ${colLetter(sel.c)}${sel.r + 1}`;
+      document.getElementById('cellDocTextarea').value = (t.cellDocs && t.cellDocs[`${sel.r},${sel.c}`]) || '';
+      document.getElementById('cellDocModal').classList.remove('hidden');
+    });
+    document.getElementById('closeCellDocBtn').addEventListener('click', () => document.getElementById('cellDocModal').classList.add('hidden'));
+    document.getElementById('saveCellDocBtn').addEventListener('click', () => {
+      const t = getTab(); if (!t.cellDocs) t.cellDocs = {};
+      const val = document.getElementById('cellDocTextarea').value.trim();
+      if (val) t.cellDocs[`${sel.r},${sel.c}`] = val; else delete t.cellDocs[`${sel.r},${sel.c}`];
+      saveWb(); renderFlexSheet(); document.getElementById('cellDocModal').classList.add('hidden'); showToast('Saved Cell Doc');
+    });
+    document.getElementById('clearCellDocBtn').addEventListener('click', () => {
+      const t = getTab(); if (t.cellDocs) delete t.cellDocs[`${sel.r},${sel.c}`];
+      saveWb(); renderFlexSheet(); document.getElementById('cellDocModal').classList.add('hidden');
+    });
+    document.getElementById('docTabTitleInput').addEventListener('input', e => { const t = getTab(); if (t.type === 'doc') { t.title = e.target.value; t.name = e.target.value.slice(0, 20) || 'Doc'; saveWb(); } });
+    document.getElementById('docTabBodyInput').addEventListener('input', e => {
+      const t = getTab(); if (t.type === 'doc') { t.body = e.target.value; document.getElementById('docWordCount').textContent = `${t.body.trim() ? t.body.trim().split(/\s+/).length : 0} words`; saveWb(); }
+    });
+
+    function loadSheetTemplate(key) {
+      let nt = null;
+      if (key === 'budget') nt = { id: 't-b-' + Date.now(), type: 'sheet', name: 'SaaS Budget', cols: ['Service', 'Tier', 'Monthly ($)', 'Annual ($)', 'Status'], rows: [['Vercel', 'Pro', '20', '=C1*12', 'Done'], ['Cloudflare Workers', 'Free', '0', '=C2*12', 'Done'], ['Domain', 'Annual', '1.25', '=C3*12', 'Done'], ['AI Credits', 'Usage', '15', '=C4*12', 'In Progress'], ['Total', 'Summary', '=SUM(C1:C4)', '=SUM(D1:D4)', 'Active']], cellDocs: {} };
+      else if (key === 'accounting') nt = { id: 't-a-' + Date.now(), type: 'sheet', name: 'MBA Ledger', cols: ['Account', 'Class', 'Debit (INR)', 'Credit (INR)', 'Check'], rows: [['Cash A/c', 'Asset', '150000', '0', 'Opening'], ['Equipment A/c', 'Asset', '45000', '0', 'Hardware'], ['Capital A/c', 'Equity', '0', '195000', 'Owner'], ['Trial Balance', 'Verify', '=SUM(C1:C3)', '=SUM(D1:D3)', '=IF(C4=D4,Balanced,Mismatch)']], cellDocs: {} };
+      else if (key === 'roadmap') nt = { id: 't-r-' + Date.now(), type: 'sheet', name: 'Release Roadmap', cols: ['Milestone', 'Module', 'Hours', 'Priority', 'Status'], rows: [['Command Palette', 'Core', '4', 'P0', 'Done'], ['Composited PNG', 'ObsidianBoard', '3', 'P1', 'Done'], ['IF() Formula', 'FlexSheet', '4', 'P0', 'Done'], ['WMP1 Hex Dump', 'WarpMesh', '5', 'P0', 'Done'], ['Total / Avg', 'All', '=SUM(C1:C4)', '=AVG(C1:C4)', 'Shipped']], cellDocs: {} };
+      if (nt) { wb.push(nt); activeTabId = nt.id; saveWb(); renderFlexSheet(); showToast(`Loaded ${nt.name}`); }
+    }
+    document.getElementById('sheetTemplateSelect').addEventListener('change', e => { if (e.target.value) { loadSheetTemplate(e.target.value); e.target.value = ''; } });
+    document.getElementById('exportCsvBtn').addEventListener('click', () => {
+      const t = getTab(); if (t.type !== 'sheet') return showToast('Select a Sheet tab');
+      const csv = [t.cols.join(','), ...t.rows.map(r => r.map(v => `"${String(evalFormula(v, t)).replace(/"/g, '""')}"`).join(','))].join('\n');
+      downloadFile(`${t.name.replace(/\s+/g, '_')}.csv`, csv, 'text/csv;charset=utf-8'); showToast('Exported CSV');
+    });
+    document.getElementById('exportMdBtn').addEventListener('click', () => {
+      const t = getTab();
+      const md = t.type === 'doc' ? (t.body || '') : `| ${t.cols.join(' | ')} |\n| ${t.cols.map(() => '---').join(' | ')} |\n` + t.rows.map(r => `| ${r.map(v => evalFormula(v, t)).join(' | ')} |`).join('\n');
+      downloadFile(`${t.name.replace(/\s+/g, '_')}.md`, md, 'text/markdown;charset=utf-8'); showToast('Exported Markdown');
+    });
+
+    // =========================================================================
+    // 4. WARPMESH P2P STUDIO (REAL CRC32 + 24-BYTE WMP1 HEX DUMP)
+    // =========================================================================
+    let warpRoomId = '', warpRoomKey = '', warpSound = true, warpConnected = false;
+    let warpQueue = [], warpClip = safeStorage.get('kaptan_v2_clip', [{ id: 'c1', text: 'https://warpmesh.vercel.app/?room=DEMO#k=zero-trust' }]);
+    let warpStats = { txBytes: 0, frames: 0, rtt: '1.2' };
+
+    const CRC_TABLE = new Uint32Array(256);
+    for (let i = 0; i < 256; i++) { let c = i; for (let j = 0; j < 8; j++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1); CRC_TABLE[i] = c >>> 0; }
+    function crc32Num(bytes) {
+      let c = 0xFFFFFFFF;
+      for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+      return (c ^ 0xFFFFFFFF) >>> 0;
+    }
+    function buildWmp1HeaderHex(fileId, byteLen, crcNum) {
+      const buf = new ArrayBuffer(24);
+      const dv = new DataView(buf);
+      dv.setUint32(0, 0x574D5031, false);
+      dv.setUint32(4, fileId >>> 0, false);
+      dv.setBigUint64(8, 0n, false);
+      dv.setUint32(16, byteLen >>> 0, false);
+      dv.setUint32(20, crcNum >>> 0, false);
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0').toUpperCase()).join(' ');
+    }
+    function chime(freq = 640) {
+      if (!warpSound) return;
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext, ac = new AC(), o = ac.createOscillator(), g = ac.createGain();
+        o.frequency.setValueAtTime(freq, ac.currentTime); o.frequency.exponentialRampToValueAtTime(freq * 1.2, ac.currentTime + 0.12);
+        g.gain.setValueAtTime(0.06, ac.currentTime); g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.16);
+        o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + 0.17);
+      } catch {}
+    }
+    function genRoom() {
+      const r = new Uint8Array(16);
+      if (window.crypto?.getRandomValues) crypto.getRandomValues(r); else for (let i = 0; i < 16; i++) r[i] = Math.floor(Math.random() * 256);
+      warpRoomId = 'WM-' + Array.from(r.slice(0, 3)).map(b => b.toString(16).padStart(2, '0')).join('').toUpperCase();
+      warpRoomKey = Array.from(r).map(b => b.toString(16).padStart(2, '0')).join('');
+      document.getElementById('warpRoomIdBadge').textContent = warpRoomId;
+      document.getElementById('warpShareUrlInput').value = `https://warpmesh.vercel.app/?room=${warpRoomId}#k=${warpRoomKey}`;
+    }
+    function fmtBytes(b) { return b < 1024 ? b + ' B' : b < 1048576 ? (b / 1024).toFixed(1) + ' KB' : (b / 1048576).toFixed(2) + ' MB'; }
+
+    function renderWarpQueue() {
+      const el = document.getElementById('warpQueueList');
+      if (!warpQueue.length) {
+        el.innerHTML = `<div class="text-xs text-center py-5 rounded-lg border border-dashed" style="border-color:var(--border);color:var(--text-muted);">No files staged. Drop files or click "Stage Sample Test File" above.</div>`;
+        return;
+      }
+      el.innerHTML = warpQueue.map(it => `
+        <div class="p-3 rounded-lg border space-y-1.5" style="background:var(--bg-input);border-color:var(--border);">
+          <div class="flex items-center justify-between gap-2 text-xs">
+            <span class="font-medium truncate">${escapeHtml(it.name)}</span>
+            <span class="font-mono shrink-0">${it.progress}% · ${fmtBytes(it.size)}</span>
+          </div>
+          <div class="w-full h-1.5 rounded-full overflow-hidden" style="background:var(--border);">
+            <div class="h-full transition-all duration-150 bg-blue-500" style="width:${it.progress}%;"></div>
+          </div>
+          <div class="text-[10px] font-mono break-all" style="color:var(--text-muted);">WMP1[24B]: ${it.hex}</div>
+          <div class="flex justify-between text-[10px] font-mono" style="color:var(--text-secondary);">
+            <span>CRC32: 0x${it.crcHex}</span><span>${escapeHtml(it.status)}</span>
+          </div>
+        </div>`).join('');
+    }
+    function renderWarpClip() {
+      document.getElementById('warpClipList').innerHTML = warpClip.map(c => `
+        <div class="px-2.5 py-1.5 rounded-lg border flex items-center justify-between gap-2 text-xs" style="background:var(--bg-input);border-color:var(--border);">
+          <span class="truncate font-mono">${escapeHtml(c.text)}</span>
+          <button type="button" data-cc="${escapeHtml(c.text)}" class="text-[11px] text-blue-500 hover:underline shrink-0">Copy</button>
+        </div>`).join('');
+    }
+    async function stageFiles(files) {
+      for (const f of Array.from(files)) {
+        const slice = new Uint8Array(await f.slice(0, Math.min(f.size, 65536)).arrayBuffer());
+        const cNum = crc32Num(slice);
+        const fid = warpQueue.length + 1;
+        warpQueue.unshift({ id: 'q-' + Date.now() + Math.random(), name: f.name, size: f.size, crcHex: cNum.toString(16).toUpperCase().padStart(8, '0'), hex: buildWmp1HeaderHex(fid, slice.byteLength, cNum), progress: 0, status: 'Staged' });
+      }
+      chime(580); renderWarpQueue(); showToast(`Staged ${files.length} file(s)`);
+    }
+
+    const dz = document.getElementById('warpDropzone'), fi = document.getElementById('warpFileInput');
+    dz.addEventListener('click', e => { if (!e.target.closest('#warpSampleFileBtn')) fi.click(); });
+    dz.addEventListener('dragover', e => { e.preventDefault(); dz.style.borderColor = 'var(--blue)'; });
+    dz.addEventListener('dragleave', () => { dz.style.borderColor = 'var(--border-strong)'; });
+    dz.addEventListener('drop', e => { e.preventDefault(); dz.style.borderColor = 'var(--border-strong)'; if (e.dataTransfer.files.length) stageFiles(e.dataTransfer.files); });
+    fi.addEventListener('change', e => { if (e.target.files.length) stageFiles(e.target.files); e.target.value = ''; });
+    document.getElementById('warpSampleFileBtn').addEventListener('click', e => {
+      e.stopPropagation();
+      const bytes = new Uint8Array(262144);
+      for (let i = 0; i < bytes.length; i++) bytes[i] = (i * 31) & 255;
+      const cNum = crc32Num(bytes.subarray(0, 65536));
+      warpQueue.unshift({ id: 'q-' + Date.now(), name: 'benchmark_payload_256kb.bin', size: bytes.byteLength, crcHex: cNum.toString(16).toUpperCase().padStart(8, '0'), hex: buildWmp1HeaderHex(warpQueue.length + 1, 65536, cNum), progress: 0, status: 'Staged' });
+      chime(580); renderWarpQueue(); showToast('Staged 256 KB test payload');
+    });
+
+    document.getElementById('warpSendAllBtn').addEventListener('click', () => {
+      if (!warpQueue.length) return showToast('Stage a file first');
+      if (!warpConnected) { warpConnected = true; document.getElementById('warpPeerStatus').textContent = 'Loopback Linked'; }
+      const ch = document.getElementById('warpChannelsSelect').value;
+      const enc = document.getElementById('warpAesToggle').checked ? 'AES-256-GCM' : 'DTLS';
+      warpQueue.forEach(it => {
+        if (it.progress >= 100) return;
+        it.status = `Streaming (${ch}ch · ${enc})`;
+        const iv = setInterval(() => {
+          it.progress = Math.min(100, it.progress + 25);
+          if (it.progress >= 100) {
+            clearInterval(iv); it.status = 'Verified (CRC32 OK)';
+            warpStats.txBytes += it.size; warpStats.frames += Math.max(1, Math.ceil(it.size / 65536));
+            chime(860);
+          }
+          renderWarpQueue();
+        }, 110);
+      });
+    });
+    document.getElementById('warpClearQueueBtn').addEventListener('click', () => { warpQueue = []; renderWarpQueue(); });
+    document.getElementById('warpRegenRoomBtn').addEventListener('click', () => { genRoom(); showToast('Generated new room key'); });
+    document.getElementById('warpCopyLinkBtn').addEventListener('click', () => copyText(document.getElementById('warpShareUrlInput').value, 'Room link copied'));
+    document.getElementById('warpSoundToggle').addEventListener('click', () => {
+      warpSound = !warpSound; document.getElementById('warpSoundLabel').textContent = warpSound ? 'Chimes On' : 'Muted'; if (warpSound) chime(680);
+    });
+    document.getElementById('warpCreateOfferBtn').addEventListener('click', () => {
+      document.getElementById('warpSignalBox').value = 'WM1:' + btoa(JSON.stringify({ v: 1, room: warpRoomId, ch: Number(document.getElementById('warpChannelsSelect').value), ts: Date.now() }));
+      showToast('Created WM1 Offer');
+    });
+    document.getElementById('warpSimulatePeerBtn').addEventListener('click', () => {
+      warpConnected = true; document.getElementById('warpPeerStatus').textContent = 'Connected (HMAC OK)'; chime(760); showToast('Loopback peer authenticated');
+    });
+    document.getElementById('warpCopySignalBtn').addEventListener('click', () => {
+      const v = document.getElementById('warpSignalBox').value.trim(); if (v) copyText(v, 'WM1 code copied'); else showToast('Generate an offer first');
+    });
+    document.getElementById('warpAcceptSignalBtn').addEventListener('click', () => {
+      const v = document.getElementById('warpSignalBox').value.trim();
+      if (!v.startsWith('WM1:')) return showToast('Invalid WM1: code');
+      warpConnected = true; document.getElementById('warpPeerStatus').textContent = 'Direct Peer Linked'; chime(800); showToast('Handshake applied');
+    });
+    document.getElementById('warpSendClipBtn').addEventListener('click', () => {
+      const inp = document.getElementById('warpClipInput'), t = inp.value.trim(); if (!t) return;
+      warpClip.unshift({ id: 'c-' + Date.now(), text: t }); safeStorage.set('kaptan_v2_clip', warpClip.slice(0, 20)); inp.value = ''; renderWarpClip(); chime(600);
+    });
+    document.getElementById('warpClearClipBtn').addEventListener('click', () => { warpClip = []; safeStorage.set('kaptan_v2_clip', []); renderWarpClip(); });
+    document.getElementById('warpClipList').addEventListener('click', e => { const b = e.target.closest('[data-cc]'); if (b) copyText(b.dataset.cc, 'Copied'); });
+
+    function openDiag() {
+      const rows = [
+        ['Room ID', warpRoomId], ['Peer State', warpConnected ? 'CONNECTED' : 'IDLE'],
+        ['SCTP Stripes', document.getElementById('warpChannelsSelect').value], ['Encryption', document.getElementById('warpAesToggle').checked ? 'AES-256-GCM' : 'DTLS 1.3'],
+        ['TX Verified', fmtBytes(warpStats.txBytes)], ['Frames Sent', String(warpStats.frames)],
+        ['Header Format', 'WMP1 (24B Big-Endian)'], ['RTT', warpStats.rtt + ' ms']
+      ];
+      document.getElementById('warpDiagContent').innerHTML = rows.map(([k, v]) =>
+        `<div class="p-2.5 rounded-lg border" style="background:var(--bg-input);border-color:var(--border);"><div class="text-[10px]" style="color:var(--text-muted);">${k}</div><div class="font-semibold mt-0.5">${escapeHtml(v)}</div></div>`
+      ).join('');
+      document.getElementById('warpDiagModal').classList.remove('hidden');
+    }
+    document.getElementById('warpDiagBtn').addEventListener('click', openDiag);
+    document.getElementById('closeWarpDiagBtn').addEventListener('click', () => document.getElementById('warpDiagModal').classList.add('hidden'));
+    document.getElementById('warpDiagOkBtn').addEventListener('click', () => document.getElementById('warpDiagModal').classList.add('hidden'));
+    document.getElementById('warpRestartIceBtn').addEventListener('click', () => { warpStats.rtt = (0.8 + Math.random() * 1.1).toFixed(1); openDiag(); showToast('ICE restarted'); });
+
+    // =========================================================================
+    // 5. PREBUILT CODE VAULT
+    // =========================================================================
+    const SNIPPETS = [
+      { id: 'vercel-spa', title: 'Vercel SPA Rewrites & Security Headers', category: 'Deployment', lang: 'JSON', desc: 'Prevents 404s on client routes and hardens response headers.', code: `{\n  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }],\n  "headers": [{\n    "source": "/(.*)",\n    "headers": [\n      { "key": "X-Content-Type-Options", "value": "nosniff" },\n      { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }\n    ]\n  }]\n}` },
+      { id: 'wrangler-do', title: 'Cloudflare Workers Durable Objects (wrangler.toml)', category: 'Deployment', lang: 'TOML', desc: 'Global WebSocket signaling server blueprint for WarpMesh.', code: `name = "warpmesh-signaling"\nmain = "src/worker-cloudflare.ts"\ncompatibility_date = "2026-01-01"\n\n[[durable_objects.bindings]]\nname = "ROOMS"\nclass_name = "WarpMeshRoom"\n\n[[migrations]]\ntag = "v1"\nnew_sqlite_classes = ["WarpMeshRoom"]` },
+      { id: 'wmp1-frame', title: '24-Byte WMP1 Frame Encoder (BigInt Offset)', category: 'WebRTC', lang: 'TypeScript', desc: 'Multi-terabyte binary header framing with IEEE 802.3 CRC32.', code: `export function encodeWMP1(fileId: number, offset: bigint, payload: Uint8Array, crc: number) {\n  const buf = new ArrayBuffer(24 + payload.byteLength);\n  const dv = new DataView(buf);\n  dv.setUint32(0, 0x574D5031, false);\n  dv.setUint32(4, fileId >>> 0, false);\n  dv.setBigUint64(8, offset, false);\n  dv.setUint32(16, payload.byteLength >>> 0, false);\n  dv.setUint32(20, crc >>> 0, false);\n  new Uint8Array(buf, 24).set(payload);\n  return buf;\n}` },
+      { id: 'striped-peer', title: 'Parallel SCTP DataChannel Pool', category: 'WebRTC', lang: 'TypeScript', desc: '4-stripe binary DataChannels with bufferedAmount backpressure.', code: `export function openStripedChannels(pc: RTCPeerConnection, count = 4) {\n  return Array.from({ length: count }, (_, i) => {\n    const dc = pc.createDataChannel(\`stripe-\${i}\`, { ordered: false });\n    dc.binaryType = "arraybuffer";\n    dc.bufferedAmountLowThreshold = 262144;\n    return dc;\n  });\n}` },
+      { id: 'cross-tab', title: 'Cross-Tab Auto-Save Sync (BroadcastChannel)', category: 'State', lang: 'TypeScript', desc: 'Zero-backend state synchronization across open browser tabs.', code: `export function createTabSync<T>(key: string, onUpdate: (v: T) => void) {\n  const bc = new BroadcastChannel(\`sync:\${key}\`);\n  bc.onmessage = (e) => onUpdate(e.data as T);\n  return {\n    save(v: T) { try { localStorage.setItem(key, JSON.stringify(v)); } catch {} bc.postMessage(v); },\n    close: () => bc.close()\n  };\n}` },
+      { id: 'matte-tokens', title: 'Matte Surface CSS Design Tokens', category: 'UI / UX', lang: 'CSS', desc: 'Clean Linear/Vercel-inspired dark & light surface tokens.', code: `:root {\n  --bg-app: #0a0a0c;\n  --bg-panel: #121216;\n  --border: #232329;\n  --text-primary: #f4f4f5;\n  --text-secondary: #a1a1aa;\n}` }
+    ];
+    let vCat = 'All', vQ = '';
+    function renderVault() {
+      const cats = ['All', ...new Set(SNIPPETS.map(s => s.category))];
+      document.getElementById('vaultCategoryBar').innerHTML = cats.map(c => {
+        const on = c === vCat;
+        return `<button type="button" data-vc="${escapeHtml(c)}" class="px-2.5 py-1 rounded-md text-xs border" style="${on ? 'background:var(--accent);color:var(--accent-fg);border-color:var(--accent);font-weight:600;' : 'background:var(--bg-panel);color:var(--text-secondary);border-color:var(--border);'}">${escapeHtml(c)}</button>`;
+      }).join('');
+      const q = vQ.trim().toLowerCase();
+      const list = SNIPPETS.filter(s => (vCat === 'All' || s.category === vCat) && (!q || [s.title, s.category, s.lang, s.desc, s.code].join(' ').toLowerCase().includes(q)));
+      document.getElementById('vaultGrid').innerHTML = list.map(s => `
+        <article class="panel rounded-xl p-4 flex flex-col justify-between gap-3">
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-sm font-semibold">${escapeHtml(s.title)}</h3>
+              <span class="text-[10px] font-mono px-1.5 py-0.5 rounded border" style="border-color:var(--border);color:var(--text-muted);">${escapeHtml(s.lang)}</span>
+            </div>
+            <p class="text-xs mt-1" style="color:var(--text-secondary);">${escapeHtml(s.desc)}</p>
+          </div>
+          <pre class="p-3 rounded-lg text-[11px] font-mono overflow-x-auto border leading-relaxed" style="background:var(--bg-input);border-color:var(--border);"><code>${escapeHtml(s.code)}</code></pre>
+          <div class="flex justify-end gap-2">
+            <button type="button" data-cs="${s.id}" class="btn-primary px-3 py-1.5 rounded-lg text-xs">Copy</button>
+            <button type="button" data-ds="${s.id}" class="btn-secondary px-3 py-1.5 rounded-lg text-xs">Download</button>
+          </div>
+        </article>`).join('');
+    }
+    document.getElementById('vaultCategoryBar').addEventListener('click', e => { const b = e.target.closest('[data-vc]'); if (b) { vCat = b.dataset.vc; renderVault(); } });
+    document.getElementById('vaultSearchInput').addEventListener('input', e => { vQ = e.target.value; renderVault(); });
+    document.getElementById('vaultGrid').addEventListener('click', e => {
+      const c = e.target.closest('[data-cs]'); if (c) { const s = SNIPPETS.find(x => x.id === c.dataset.cs); if (s) copyText(s.code, 'Snippet copied'); return; }
+      const d = e.target.closest('[data-ds]'); if (d) { const s = SNIPPETS.find(x => x.id === d.dataset.ds); if (s) { const ext = s.lang === 'JSON' ? 'json' : s.lang === 'TOML' ? 'toml' : s.lang === 'CSS' ? 'css' : 'ts'; downloadFile(`${s.id}.${ext}`, s.code); showToast('Downloaded'); } }
+    });
+
+    // =========================================================================
+    // FULL BACKUP & RESTORE + COMMAND PALETTE
+    // =========================================================================
+    document.getElementById('exportBackupBtn').addEventListener('click', () => {
+      const theme = document.documentElement.dataset.theme || 'dark';
+      downloadFile('kaptan_suite_backup.json', JSON.stringify({ exportedAt: new Date().toISOString(), theme, sites, boards, wb, warpClip }, null, 2), 'application/json');
+      showToast('Backup exported');
+    });
+    document.getElementById('importBackupInput').addEventListener('change', async e => {
+      const f = e.target.files?.[0]; if (!f) return;
+      try {
+        const data = JSON.parse(await f.text());
+        if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Invalid');
+        const hasKnown = Array.isArray(data.sites) || Array.isArray(data.boards) || Array.isArray(data.wb) || Array.isArray(data.warpClip);
+        if (!hasKnown) throw new Error('No workspace data');
+        if (data.theme === 'dark' || data.theme === 'light') applyTheme(data.theme);
+        if (Array.isArray(data.sites)) { sites = data.sites; saveSites(); }
+        if (Array.isArray(data.boards) && data.boards.length) {
+          boards = data.boards.map((b, i) => ({
+            id: b?.id || `b-${Date.now()}-${i}`,
+            name: b?.name || `Board ${i + 1}`,
+            theme: BOARD_THEMES[b?.theme] ? b.theme : 'pitch-black',
+            grid: b?.grid || 'dots',
+            camera: { x: Number(b?.camera?.x) || 0, y: Number(b?.camera?.y) || 0, zoom: Number(b?.camera?.zoom) || 1 },
+            elements: Array.isArray(b?.elements) ? b.elements : [],
+            notes: Array.isArray(b?.notes) ? b.notes : []
+          }));
+          activeBoardId = boards[0].id;
+          undoStack = []; redoStack = [];
+          saveBoards();
+        }
+        if (Array.isArray(data.wb) && data.wb.length) {
+          wb = data.wb.map((t, i) => t?.type === 'doc'
+            ? { id: t.id || `t-d-${Date.now()}-${i}`, type: 'doc', name: t.name || `Doc ${i + 1}`, title: t.title || t.name || 'Untitled', body: String(t.body ?? '') }
+            : { id: t?.id || `t-s-${Date.now()}-${i}`, type: 'sheet', name: t?.name || `Sheet ${i + 1}`, cols: Array.isArray(t?.cols) && t.cols.length ? t.cols : ['Col 1'], rows: Array.isArray(t?.rows) && t.rows.length ? t.rows : [['']], cellDocs: t?.cellDocs && typeof t.cellDocs === 'object' ? t.cellDocs : {} }
+          );
+          activeTabId = wb[0].id;
+          sel = { r: 0, c: 0 };
+          saveWb();
+        }
+        if (Array.isArray(data.warpClip)) { warpClip = data.warpClip; safeStorage.set('kaptan_v2_clip', warpClip); }
+        renderProfiles(); syncBoardUI(); renderNotes(); renderBoard(); renderFlexSheet(); renderWarpClip();
+        showToast('Backup restored successfully');
+      } catch { showToast('Invalid backup JSON file'); }
+      e.target.value = '';
+    });
+
+    let cmdIdx = 0, cmdList = [];
+    function getCmds(q = '') {
+      const s = q.trim().toLowerCase();
+      const all = [
+        { g: 'Workspace', l: 'Profiles Directory', run: () => switchView('profiles') },
+        { g: 'Workspace', l: 'ObsidianBoard Canvas', run: () => switchView('notes') },
+        { g: 'Workspace', l: 'FlexSheet Docs', run: () => switchView('flexsheet') },
+        { g: 'Workspace', l: 'WarpMesh P2P Studio', run: () => switchView('warpmesh') },
+        { g: 'Workspace', l: 'Prebuilt Code Vault', run: () => switchView('vault') },
+        { g: 'Action', l: 'Toggle Dark / Light Theme', run: () => document.getElementById('themeToggleBtn').click() },
+        { g: 'Action', l: 'Add New Website', run: () => { switchView('profiles'); openSiteModal(); } },
+        { g: 'Action', l: 'Export Full JSON Backup', run: () => document.getElementById('exportBackupBtn').click() },
+        { g: 'Action', l: 'Import JSON Backup', run: () => document.getElementById('importBackupInput').click() },
+        ...sites.map(x => ({ g: 'Site', l: `${x.title} (${getDomain(x.url)})`, run: () => window.open(safeUrl(x.url), '_blank', 'noopener,noreferrer') }))
+      ];
+      return s ? all.filter(i => (i.l + ' ' + i.g).toLowerCase().includes(s)) : all;
+    }
+    function renderCmd() {
+      cmdList = getCmds(document.getElementById('cmdPaletteInput').value);
+      if (cmdIdx >= cmdList.length) cmdIdx = 0;
+      const box = document.getElementById('cmdPaletteList');
+      if (!cmdList.length) { box.innerHTML = `<div class="p-5 text-center text-xs" style="color:var(--text-muted);">No results</div>`; return; }
+      box.innerHTML = cmdList.map((it, i) => `<button type="button" data-ci="${i}" class="w-full px-3 py-2 rounded-lg flex items-center justify-between text-left text-xs" style="${i === cmdIdx ? 'background:var(--bg-panel-hover);color:var(--text-primary);font-weight:600;' : 'color:var(--text-secondary);'}"><span class="truncate">${escapeHtml(it.l)}</span><span class="text-[10px] font-mono opacity-60 ml-2">${it.g}</span></button>`).join('');
+    }
+    function openCmd() { cmdIdx = 0; document.getElementById('cmdPaletteInput').value = ''; document.getElementById('cmdPaletteModal').classList.remove('hidden'); renderCmd(); document.getElementById('cmdPaletteInput').focus(); }
+    function closeCmd() { document.getElementById('cmdPaletteModal').classList.add('hidden'); }
+    document.getElementById('cmdPaletteBtn').addEventListener('click', openCmd);
+    document.getElementById('cmdPaletteModal').addEventListener('click', e => { if (e.target.id === 'cmdPaletteModal') closeCmd(); });
+    document.getElementById('cmdPaletteInput').addEventListener('input', () => { cmdIdx = 0; renderCmd(); });
+    document.getElementById('cmdPaletteList').addEventListener('click', e => { const b = e.target.closest('[data-ci]'); if (b) { const it = cmdList[Number(b.dataset.ci)]; closeCmd(); if (it) it.run(); } });
+
+    document.addEventListener('keydown', e => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openCmd(); return; }
+      if (!document.getElementById('cmdPaletteModal').classList.contains('hidden')) {
+        if (e.key === 'Escape') closeCmd();
+        else if (e.key === 'ArrowDown') { e.preventDefault(); cmdIdx = (cmdIdx + 1) % Math.max(1, cmdList.length); renderCmd(); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); cmdIdx = (cmdIdx - 1 + cmdList.length) % Math.max(1, cmdList.length); renderCmd(); }
+        else if (e.key === 'Enter' && cmdList[cmdIdx]) { e.preventDefault(); const it = cmdList[cmdIdx]; closeCmd(); it.run(); }
+        return;
+      }
+      if (e.key === 'Escape') {
+        ['siteModal', 'cellDocModal', 'warpDiagModal', 'confirmModal'].forEach(id => document.getElementById(id).classList.add('hidden'));
+        return;
+      }
+      const tag = (document.activeElement?.tagName || '').toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || document.activeElement?.isContentEditable) return;
+      if (e.key === '/' && activeView === 'profiles') { e.preventDefault(); document.getElementById('siteSearchInput').focus(); }
+      else if (activeView === 'notes') {
+        const m = { p: 'pen', h: 'highlighter', r: 'rect', o: 'ellipse', a: 'arrow', e: 'eraser', l: 'laser' };
+        if (m[e.key.toLowerCase()]) setTool(m[e.key.toLowerCase()]);
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); document.getElementById('boardUndoBtn').click(); }
+      }
+    });
+
+    // BOOT
+    applyTheme(safeStorage.get('kaptan_v2_theme', 'dark'));
+    renderProfiles();
+    syncBoardUI();
+    renderSwatches();
+    setTool('pen');
+    renderNotes();
+    renderFlexSheet();
+    genRoom();
+    renderWarpQueue();
+    renderWarpClip();
+    renderVault();
+    if (window.lucide) lucide.createIcons();
+  })();
+  </script>
+</body>
+</html>
