@@ -278,6 +278,39 @@
       transform: translateY(0);
     }
   </style>
+  <style>
+    /* Bold Midnight Sapphire & Violet Command Deck Override */
+    :root[data-theme="dark"] {
+      --bg-app: #060914;
+      --bg-sidebar: #0b1022;
+      --bg-panel: #101730;
+      --bg-panel-hover: #172245;
+      --bg-input: #0a0f20;
+      --border: rgba(99, 102, 241, 0.24);
+      --border-strong: rgba(56, 189, 248, 0.52);
+      --accent: #38bdf8;
+      --accent-fg: #04101f;
+    }
+    body {
+      background-image:
+        radial-gradient(ellipse 75% 45% at 18% 0%, rgba(56, 189, 248, 0.18), transparent 65%),
+        radial-gradient(ellipse 65% 42% at 88% 12%, rgba(129, 140, 248, 0.18), transparent 65%) !important;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #38bdf8 0%, #6366f1 100%) !important;
+      color: #ffffff !important;
+      box-shadow: 0 8px 22px -8px rgba(56, 189, 248, 0.6) !important;
+    }
+    .rail-btn.active {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(99, 102, 241, 0.22)) !important;
+      border-color: rgba(56, 189, 248, 0.45) !important;
+      color: #e0f2fe !important;
+    }
+    .panel {
+      border-radius: 14px !important;
+      box-shadow: 0 14px 34px -18px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+    }
+  </style>
 </head>
 <body class="flex flex-col md:flex-row min-h-screen">
 
