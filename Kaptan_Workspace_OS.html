@@ -2,7 +2,9 @@
 <html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0a0a0c" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
   <title>Kaptan Workspace — Profiles, Notes, Sheets &amp; WarpMesh</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -61,10 +63,12 @@
       margin: 0;
       padding: 0;
       font-family: var(--font-sans);
-      background: var(--bg-app);
+      background-color: var(--bg-app);
+      background-image: radial-gradient(ellipse 80% 42% at 50% -10%, rgba(59, 130, 246, 0.08), transparent 70%);
       color: var(--text-primary);
-      min-height: 100vh;
+      min-height: 100dvh;
       -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
       overflow-x: hidden;
     }
     .font-mono { font-family: var(--font-mono); }
@@ -73,33 +77,40 @@
     .panel {
       background: var(--bg-panel);
       border: 1px solid var(--border);
+      box-shadow: 0 10px 28px -18px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    }
+    [data-theme="light"] .panel {
+      box-shadow: 0 6px 20px -14px rgba(15, 23, 42, 0.14);
     }
     .panel-hover {
-      transition: background-color 0.14s ease, border-color 0.14s ease;
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.2s ease;
     }
     .panel-hover:hover {
       background: var(--bg-panel-hover);
       border-color: var(--border-strong);
+      transform: translateY(-2px);
     }
 
     .btn-primary {
       background: var(--accent);
       color: var(--accent-fg);
       font-weight: 600;
-      transition: opacity 0.14s ease;
+      transition: opacity 0.14s ease, transform 0.14s cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .btn-primary:hover { opacity: 0.88; }
+    .btn-primary:hover { opacity: 0.9; }
+    .btn-primary:active { transform: scale(0.97); }
 
     .btn-secondary {
       background: var(--bg-panel);
       color: var(--text-primary);
       border: 1px solid var(--border);
-      transition: background-color 0.14s ease, border-color 0.14s ease;
+      transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.14s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .btn-secondary:hover {
       background: var(--bg-panel-hover);
       border-color: var(--border-strong);
     }
+    .btn-secondary:active { transform: scale(0.97); }
 
     .field {
       background: var(--bg-input);
@@ -130,8 +141,15 @@
     }
 
     /* Views */
+    @keyframes osViewFade {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
     .view-section { display: none; }
-    .view-section.active { display: block; }
+    .view-section.active {
+      display: block;
+      animation: osViewFade 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
 
     /* Scrollbars */
     ::-webkit-scrollbar { width: 7px; height: 7px; }
@@ -142,7 +160,7 @@
     #boardViewport {
       position: relative;
       width: 100%;
-      height: calc(100vh - 152px);
+      height: calc(100dvh - 152px);
       min-height: 500px;
       overflow: hidden;
       border-radius: 12px;
