@@ -5,12 +5,12 @@
 @layer base {
   :root {
     color-scheme: dark;
-    --wm-canvas: #090b10;
-    --wm-surface: #0f131b;
-    --wm-surface-elevated: #151a25;
-    --wm-border: rgba(148, 163, 184, 0.14);
-    --wm-border-strong: rgba(148, 163, 184, 0.24);
-    --wm-accent-cyan: #22d3ee;
+    --wm-canvas: #0c0e12;
+    --wm-surface: #12151b;
+    --wm-surface-elevated: #171b22;
+    --wm-border: rgba(255, 255, 255, 0.08);
+    --wm-border-strong: rgba(255, 255, 255, 0.14);
+    --wm-accent-cyan: #4f8cff;
     --wm-accent-emerald: #34d399;
   }
 
@@ -19,7 +19,7 @@
   #root {
     min-height: 100%;
     background-color: var(--wm-canvas);
-    color: #f1f5f9;
+    color: #edf0f4;
   }
 
   body {
@@ -28,10 +28,6 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     overflow-x: hidden;
-    background-image:
-      radial-gradient(ellipse 80% 50% at 50% -20%, rgba(34, 211, 238, 0.07), transparent),
-      radial-gradient(ellipse 60% 40% at 100% 0%, rgba(16, 185, 129, 0.04), transparent);
-    background-attachment: fixed;
   }
 
   button,
@@ -45,31 +41,31 @@
   }
 
   :where(button, a, input, select, textarea, [tabindex]):focus-visible {
-    outline: 2px solid rgba(34, 211, 238, 0.8);
+    outline: 2px solid rgba(79, 140, 255, 0.8);
     outline-offset: 2px;
   }
 }
 
 @layer components {
   .wm-card {
-    background-color: rgba(15, 19, 27, 0.78);
+    background-color: rgba(23, 27, 34, 0.88);
     border: 1px solid var(--wm-border);
     box-shadow:
       0 1px 0 0 rgba(255, 255, 255, 0.03) inset,
-      0 12px 32px -12px rgba(0, 0, 0, 0.55);
+      0 12px 32px -16px rgba(0, 0, 0, 0.65);
     backdrop-filter: blur(12px);
   }
 
   .wm-surface {
-    background-color: rgba(9, 11, 16, 0.72);
-    border: 1px solid rgba(148, 163, 184, 0.12);
+    background-color: rgba(12, 14, 18, 0.82);
+    border: 1px solid var(--wm-border);
   }
 }
 
-/* Refined dark scrollbars */
+/* Refined monochrome graphite scrollbars */
 * {
   scrollbar-width: thin;
-  scrollbar-color: #273244 #090b10;
+  scrollbar-color: rgba(255, 255, 255, 0.14) #0c0e12;
 }
 
 *::-webkit-scrollbar {
@@ -82,14 +78,14 @@
 }
 
 *::-webkit-scrollbar-thumb {
-  background-color: #273244;
+  background-color: rgba(255, 255, 255, 0.14);
   border-radius: 9999px;
   border: 2px solid transparent;
   background-clip: content-box;
 }
 
 *::-webkit-scrollbar-thumb:hover {
-  background-color: #3f4f68;
+  background-color: rgba(255, 255, 255, 0.24);
 }
 
 @layer utilities {

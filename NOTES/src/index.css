@@ -69,21 +69,22 @@
   margin-top: 0.22rem;
   width: 0.9rem;
   height: 0.9rem;
-  accent-color: #00f0ff;
+  accent-color: #4f8cff;
   cursor: pointer;
 }
 
 .note-editor .callout-box {
   margin: 0.45rem 0;
   padding: 0.5rem 0.7rem;
-  border-left: 3px solid #00f0ff;
+  border-left: 3px solid #4f8cff;
   border-radius: 0.45rem;
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.05);
   font-size: 0.82rem;
 }
 
 .note-editor-light .callout-box {
-  background: rgba(0, 0, 0, 0.05);
+  border-left-color: #2563eb;
+  background: rgba(17, 24, 39, 0.04);
 }
 
 .note-editor .code-inline {
@@ -91,19 +92,19 @@
   font-size: 0.78rem;
   padding: 0.1rem 0.35rem;
   border-radius: 0.3rem;
-  background: rgba(255, 255, 255, 0.12);
-  color: #67e8f9;
+  background: rgba(255, 255, 255, 0.09);
+  color: #edf0f4;
 }
 
 .note-editor-light .code-inline {
-  background: rgba(15, 23, 42, 0.08);
-  color: #0e7490;
+  background: rgba(17, 24, 39, 0.07);
+  color: #111827;
 }
 
 /* Subtle custom scrollbars */
 ::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-track {
@@ -111,10 +112,10 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(161, 161, 170, 0.28);
+  background: rgba(255, 255, 255, 0.14);
   border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(161, 161, 170, 0.48);
+  background: rgba(255, 255, 255, 0.24);
 }
