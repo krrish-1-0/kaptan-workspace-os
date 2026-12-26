@@ -494,14 +494,14 @@ export const DropZone: React.FC<DropZoneProps> = ({
         onDrop={(e) => void handleDrop(e)}
         className={`relative flex flex-col items-center justify-center overflow-hidden rounded-xl border-2 border-dashed px-5 py-7 text-center transition-[transform,border-color,background-color] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] ${
           isDragging
-            ? 'scale-[1.012] wm-drop-beam border-emerald-400/90 bg-gradient-to-b from-cyan-500/15 to-emerald-500/10 shadow-[0_0_32px_rgba(34,211,238,0.22)]'
+            ? 'scale-[1.012] wm-drop-beam border-emerald-400/90 bg-gradient-to-b from-cyan-500/15 to-emerald-500/10 shadow-sm'
             : 'border-slate-700/80 bg-slate-950/65 hover:border-cyan-500/40 hover:bg-slate-950/80'
         }`}
       >
         {/* Crisp Drag-Over Overlay */}
         {isDragging && (
           <div className="wm-backdrop-enter pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center bg-slate-950/80 backdrop-blur-[2px]">
-            <div className="wm-badge-pop mb-2 flex h-12 w-12 items-center justify-center rounded-2xl border border-emerald-400/50 bg-emerald-500/15 text-emerald-300 shadow-[0_0_24px_rgba(52,211,153,0.3)]">
+            <div className="wm-badge-pop mb-2 flex h-12 w-12 items-center justify-center rounded-2xl border border-emerald-400/50 bg-emerald-500/15 text-emerald-300 shadow-sm">
               <UploadCloud className="h-6 w-6" aria-hidden="true" />
             </div>
             <p className="text-sm font-semibold text-emerald-200">

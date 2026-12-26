@@ -339,7 +339,7 @@ export const BottomDock: React.FC<BottomDockProps> = ({
               onClick={() => onSelectTool(t.id)}
               className={`relative shrink-0 px-2 sm:px-2.5 py-2 rounded-xl flex items-center gap-1.5 text-xs font-medium transition-all ${
                 active
-                  ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-400/45 shadow-[0_0_16px_rgba(0,240,255,0.2)]'
+                  ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-400/45 shadow-sm'
                   : isLight
                   ? 'hover:bg-zinc-200/70 text-zinc-700'
                   : 'hover:bg-white/10 text-zinc-300'

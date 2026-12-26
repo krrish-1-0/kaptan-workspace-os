@@ -407,7 +407,7 @@ export const PeerPanel: React.FC<PeerPanelProps> = ({
                   key={peer.peerId}
                   className={`rounded-xl border p-3 ${
                     peer.selectedAsTarget && isAuthed
-                      ? 'border-cyan-500/40 bg-slate-950/90 shadow-[0_0_20px_rgba(34,211,238,0.06)]'
+                      ? 'border-cyan-500/40 bg-slate-950/90 shadow-sm'
                       : 'border-slate-800/90 bg-slate-950/60'
                   }`}
                 >

@@ -771,7 +771,7 @@ export const TransferQueue: React.FC<TransferQueueProps> = ({
             return (
               <div
                 key={offer.batchId}
-                className="wm-offer-enter rounded-xl border border-cyan-400/45 bg-gradient-to-br from-cyan-500/15 via-slate-900/90 to-emerald-500/10 p-4 shadow-[0_0_28px_rgba(34,211,238,0.12)]"
+                className="wm-offer-enter rounded-xl border border-cyan-400/45 bg-gradient-to-br from-cyan-500/15 via-slate-900/90 to-emerald-500/10 p-4 shadow-sm"
               >
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                   <div className="min-w-0 space-y-1.5">

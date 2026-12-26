@@ -212,7 +212,7 @@ export const RoomHeader: React.FC<RoomHeaderProps> = ({
   const statusMeta =
     signalingState === 'connected'
       ? {
-          dot: 'bg-emerald-400 wm-live-dot text-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.75)]',
+          dot: 'bg-emerald-400 wm-live-dot text-emerald-400 shadow-sm',
           pill: 'border-emerald-500/25 bg-emerald-500/10 text-emerald-300',
           label: 'Online',
         }
@@ -235,7 +235,7 @@ export const RoomHeader: React.FC<RoomHeaderProps> = ({
         {/* Brand + Status Pill + Compact Room ID */}
         <div className="flex flex-wrap items-center gap-2.5">
           <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-cyan-500/30 bg-cyan-500/10 text-cyan-400 shadow-[0_0_16px_rgba(34,211,238,0.16)]">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-cyan-500/30 bg-cyan-500/10 text-cyan-400 shadow-sm">
               <Zap className="h-4 w-4" aria-hidden="true" />
             </div>
             <span className="text-sm font-bold tracking-tight text-slate-100 sm:text-base">
