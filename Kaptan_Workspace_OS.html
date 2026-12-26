@@ -1235,7 +1235,8 @@
       applyTheme(cur === 'dark' ? 'light' : 'dark');
     });
 
-    function switchView(id) {
+    function switchView(id, updateHash = true) {
+      if (!VIEW_TITLES[id]) id = 'profiles';
       activeView = id;
       document.querySelectorAll('.view-section').forEach(s => s.classList.remove('active'));
       const target = document.getElementById('view-' + id);
@@ -1247,8 +1248,24 @@
         else b.removeAttribute('aria-current');
       });
       document.getElementById('topbarBreadcrumb').textContent = VIEW_TITLES[id] || id;
+      if (updateHash) {
+        try {
+          const nextHash = id === 'profiles' ? '' : `#view=${id}`;
+          if (window.location.hash !== nextHash) {
+            history.replaceState(null, '', nextHash || window.location.pathname + window.location.search);
+          }
+        } catch {}
+      }
       if (id === 'notes') setTimeout(() => { resizeBoardCanvas(); renderBoard(); }, 25);
       if (window.lucide) lucide.createIcons();
+    }
+    window.addEventListener('hashchange', () => {
+      const m = window.location.hash.match(/^#view=([a-z0-9_-]+)$/i);
+      switchView(m ? m[1] : 'profiles', false);
+    });
+    const initialHashMatch = window.location.hash.match(/^#view=([a-z0-9_-]+)$/i);
+    if (initialHashMatch && VIEW_TITLES[initialHashMatch[1]]) {
+      setTimeout(() => switchView(initialHashMatch[1], false), 0);
     }
     document.querySelectorAll('.rail-btn[data-view]').forEach(b => b.addEventListener('click', () => switchView(b.dataset.view)));
     document.querySelectorAll('[data-quick-view]').forEach(b => b.addEventListener('click', () => switchView(b.dataset.quickView)));
