@@ -544,6 +544,11 @@
     button, a, [role="button"] { transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, box-shadow 140ms ease; }
     @media (forced-colors: active) { :where(button, a, input, textarea, [tabindex]):focus-visible { outline: 2px solid Highlight; } }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; } }
+      /* railToggleBtn-fix */
+    .os-rail.is-collapsed #railToggleBtn { display: flex !important; margin: 4px auto 0; }
+    .os-rail.is-collapsed .rail-brand-wrap { flex-direction: column; align-items: center; gap: 6px; }
+    @media (max-width: 767px) { #cmdPaletteBtn kbd { display: none; } }
+    main { padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
   </style>
 </head>
 <body class="flex flex-col md:flex-row min-h-screen">
@@ -563,7 +568,7 @@
             <div class="text-[10px] font-mono mt-0.5" style="color: var(--text-muted);">workspace os</div>
           </div>
         </button>
-        <button id="railToggleBtn" type="button" class="rail-brand-text icon-btn hidden md:flex w-6 h-6 rounded-md items-center justify-center shrink-0" title="Collapse sidebar">
+        <button id="railToggleBtn" type="button" class="icon-btn hidden md:flex w-6 h-6 rounded-md items-center justify-center shrink-0" title="Collapse sidebar">
           <i data-lucide="panel-left-close" class="w-3.5 h-3.5"></i>
         </button>
       </div>
