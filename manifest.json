@@ -1,0 +1,16 @@
+{
+  "name": "Kaptan Workspace OS",
+  "short_name": "Kaptan OS",
+  "description": "Unified browser OS combining Website Profiles, ObsidianBoard, FlexSheet Docs, WarpMesh P2P Studio, Lumina AI Research, and Code Vault.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0c0e12",
+  "theme_color": "#0c0e12",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2312151b'/%3E%3Crect x='2' y='2' width='60' height='60' rx='14' fill='none' stroke='%234f8cff' stroke-opacity='.55' stroke-width='2'/%3E%3Ctext x='32' y='40' text-anchor='middle' font-family='monospace' font-weight='700' font-size='22' fill='%23edf0f4'%3EOS%3C/text%3E%3C/svg%3E",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
