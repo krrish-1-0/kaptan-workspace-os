@@ -1,2 +1,4 @@
 User-agent: *
 Allow: /
+
+Sitemap: https://kaptan-workspace-os.vercel.app/sitemap.xml
